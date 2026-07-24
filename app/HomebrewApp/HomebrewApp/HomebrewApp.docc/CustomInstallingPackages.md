@@ -15,6 +15,8 @@ Both destinations use ``HomebrewCommand`` and the same ``PackageLibrary`` operat
 
 Enter a short package identity such as `wget` or a fully qualified third-party identity such as `darrylmorley/whatcable/whatcable`. Choose **Formula** or **Cask** so the preview includes the matching `--formula` or `--cask` argument.
 
+![Custom Install showing a fully qualified formula, validated install options, and the generated Homebrew command preview.](custom-install.png)
+
 Extra parameters are Homebrew install options, for example:
 
 ```text
@@ -38,6 +40,8 @@ Command Runner exposes only the following operations:
 - **Install Package**, **Package Info**, **Upgrade Package**, and **Uninstall Package** require one package identity and explicit Formula or Cask type.
 - **Update Homebrew** runs `brew update` without a package.
 - **Cleanup** runs `brew cleanup` without a package.
+
+![Command Runner showing an allowed package upgrade with native fields and the generated Homebrew command preview.](command-runner.png)
 
 Extra parameters appear only for package-scoped commands. Update and cleanup are fixed argument vectors. Successful install, upgrade, cleanup, and uninstall operations refresh installed package state; info and Homebrew update retain their streamed output without an unnecessary package refresh.
 
