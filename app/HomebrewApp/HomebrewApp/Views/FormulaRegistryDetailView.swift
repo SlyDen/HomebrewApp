@@ -6,6 +6,7 @@ struct FormulaRegistryDetailView: View {
     let formula: FormulaRegistryFormula
     let isHomebrewProviderEnabled: Bool
     @Bindable var library: PackageLibrary
+    @State private var isInstallOptionsPresented = false
 
     /// Formula metadata organized into focused sections.
     var body: some View {
@@ -22,14 +23,33 @@ struct FormulaRegistryDetailView: View {
             }
 
             Section("Actions") {
-                RegistryInstallButton(
-                    packageName: formula.fullName,
-                    kind: formula.kind,
-                    isPackageDisabled: formula.isDisabled,
-                    isHomebrewProviderEnabled: isHomebrewProviderEnabled,
-                    isInstalled: library.isPackageInstalled(named: formula.name, kind: formula.kind),
-                    library: library
-                )
+                HStack {
+                    RegistryInstallButton(
+                        packageName: formula.fullName,
+                        kind: formula.kind,
+                        isPackageDisabled: formula.isDisabled,
+                        isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                        isInstalled: isInstalled,
+                        library: library
+                    )
+
+                    Menu {
+                        Button("Install with options…", systemImage: "slider.horizontal.3") {
+                            isInstallOptionsPresented = true
+                        }
+                    } label: {
+                        Label("Install Options", systemImage: "chevron.down")
+                    }
+                    .labelStyle(.iconOnly)
+                    .menuStyle(.borderlessButton)
+                    .disabled(
+                        isInstalled
+                            || formula.isDisabled
+                            || isHomebrewProviderEnabled == false
+                            || library.isLoading
+                    )
+                    .help("Install with options…")
+                }
             }
 
             FormulaAvailabilitySection(
@@ -60,5 +80,17 @@ struct FormulaRegistryDetailView: View {
         .scrollContentBackground(.hidden)
         .background(appearancePreference.palette.editor)
         .navigationTitle(formula.name)
+        .sheet(isPresented: $isInstallOptionsPresented) {
+            FormulaInstallOptionsView(
+                formula: formula,
+                isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                library: library
+            )
+        }
+    }
+
+    /// Whether the selected catalog item is present in the installed snapshot.
+    private var isInstalled: Bool {
+        library.isPackageInstalled(named: formula.name, kind: formula.kind)
     }
 }

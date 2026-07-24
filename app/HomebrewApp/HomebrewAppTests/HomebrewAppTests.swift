@@ -146,28 +146,47 @@ struct HomebrewAppTests {
         let library = PackageLibrary(service: service)
         let context = try makeModelContext()
         library.disablesTapTrustChecks = true
+        let expectedCommand = try HomebrewCommand(
+            operation: .install,
+            packageName: "wget",
+            packageKind: .formula
+        )
 
         await library.installPackage(named: "wget", kind: .formula, context: context)
 
-        #expect(service.recordedOperations == [.installPackage("wget", .formula), .installedPackages])
+        #expect(
+            service.recordedOperations == [
+                .runCommand(expectedCommand),
+                .installedPackages
+            ]
+        )
         #expect(service.recordedTrustCheckSettings == [true, true])
         #expect(library.isPackageInstalled(named: "wget", kind: .formula))
         #expect(library.errorMessage == nil)
         #expect(library.isLoading == false)
-        #expect(library.logs.contains { $0.title == "Formula installed" })
+        #expect(library.logs.contains { $0.title == "Install completed" })
     }
 
     @Test @MainActor func doesNotRefreshPackagesWhenFormulaInstallationFails() async throws {
         let service = RecordingHomebrewService(installError: TestServiceError.installFailed)
         let library = PackageLibrary(service: service)
         let context = try makeModelContext()
+        let expectedCommand = try HomebrewCommand(
+            operation: .install,
+            packageName: "wget",
+            packageKind: .formula
+        )
 
         await library.installPackage(named: "wget", kind: .formula, context: context)
 
-        #expect(service.recordedOperations == [.installPackage("wget", .formula)])
+        #expect(
+            service.recordedOperations == [
+                .runCommand(expectedCommand)
+            ]
+        )
         #expect(library.errorMessage == TestServiceError.installFailed.localizedDescription)
         #expect(library.isLoading == false)
-        #expect(library.logs.contains { $0.title == "Formula installation failed" })
+        #expect(library.logs.contains { $0.title == "Install Package failed" })
     }
 
     @Test func commandEnvironmentAppliesTapTrustPreference() {
@@ -212,6 +231,10 @@ struct HomebrewAppTests {
             HomebrewOutputParser.progressMessage(from: "Error: git: upgrade failed")
                 == "Error: git: upgrade failed"
         )
+        #expect(
+            HomebrewOutputParser.outputLine(from: "\u{001B}[34m==> Fetching wget\u{001B}[0m")
+                == "==> Fetching wget"
+        )
     }
 
     @Test func createsPrivateAskpassHelper() throws {
@@ -241,7 +264,7 @@ struct HomebrewAppTests {
 }
 
 enum RecordedHomebrewOperation: Equatable, Sendable {
-    case installPackage(String, ManagedPackageKind)
+    case runCommand(HomebrewCommand)
     case installedTaps
     case addTap(String)
     case removeTap(String)
@@ -275,6 +298,7 @@ final class RecordingHomebrewService: HomebrewServicing {
     private let updateError: (any Error)?
     private let upgradeError: (any Error)?
     private let installError: (any Error)?
+    private let installOutput: [String]
     private let installedPackagesResult: [InstalledPackageDTO]
     private var installedTapsResult: [HomebrewTap]
 
@@ -283,13 +307,15 @@ final class RecordingHomebrewService: HomebrewServicing {
         upgradeError: (any Error)? = nil,
         installError: (any Error)? = nil,
         installedPackagesResult: [InstalledPackageDTO] = [],
-        installedTapsResult: [HomebrewTap] = []
+        installedTapsResult: [HomebrewTap] = [],
+        installOutput: [String] = []
     ) {
         self.updateError = updateError
         self.upgradeError = upgradeError
         self.installError = installError
         self.installedPackagesResult = installedPackagesResult
         self.installedTapsResult = installedTapsResult
+        self.installOutput = installOutput
     }
 
     func installedPackages(disablesTapTrustChecks: Bool) async throws -> [InstalledPackageDTO] {
@@ -322,13 +348,16 @@ final class RecordingHomebrewService: HomebrewServicing {
         installedTapsResult.removeAll { $0.name == name }
     }
 
-    func installPackage(
-        packageName: String,
-        kind: ManagedPackageKind,
-        disablesTapTrustChecks: Bool
+    func runCommand(
+        _ command: HomebrewCommand,
+        disablesTapTrustChecks: Bool,
+        output: HomebrewProgressHandler?
     ) async throws {
-        recordedOperations.append(.installPackage(packageName, kind))
+        recordedOperations.append(.runCommand(command))
         recordedTrustCheckSettings.append(disablesTapTrustChecks)
+        for line in installOutput {
+            output?(line)
+        }
         if let installError {
             throw installError
         }

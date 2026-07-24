@@ -72,7 +72,13 @@ struct PackageLibraryTapTests {
 
         #expect(
             service.recordedOperations == [
-                .installPackage("darrylmorley/whatcable/whatcable", .cask),
+                .runCommand(
+                    try HomebrewCommand(
+                        operation: .install,
+                        packageName: "darrylmorley/whatcable/whatcable",
+                        packageKind: .cask
+                    )
+                ),
                 .installedPackages
             ]
         )

@@ -34,6 +34,22 @@ struct ContentView: View {
                     disablesTapTrustChecks: disablesTapTrustChecks
                 )
             }
+
+            Tab("Custom Install", systemImage: "shippingbox.and.arrow.backward") {
+                CustomInstallView(
+                    library: library,
+                    isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                    disablesTapTrustChecks: disablesTapTrustChecks
+                )
+            }
+
+            Tab("Command Runner", systemImage: "terminal") {
+                CommandRunnerView(
+                    library: library,
+                    isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                    disablesTapTrustChecks: disablesTapTrustChecks
+                )
+            }
         }
         .appAppearance(appearancePreference)
         .onAppear {

@@ -20,6 +20,7 @@ import SwiftData
 final class PackageLibrary {
     private let service: any HomebrewServicing
     private let maximumLogCount = 500
+    private let maximumCommandOutputLineCount = 500
 
     /// Current in-memory package snapshots rendered by the UI.
     var packages: [InstalledPackageDTO] = [] {
@@ -79,6 +80,15 @@ final class PackageLibrary {
 
     /// User-facing error message shown by the status bar.
     var errorMessage: String?
+
+    /// Validated command used by the latest command-form operation.
+    private(set) var homebrewCommand: HomebrewCommand?
+
+    /// Complete line-oriented output from the latest command-form operation.
+    private(set) var homebrewCommandOutput: [String] = []
+
+    /// Result state for the latest command-form operation.
+    private(set) var homebrewCommandStatus: HomebrewCommandStatus = .idle
 
     /// Pre-encoded JSON data used by `PackageExportDocument`.
     var exportData: Data?
@@ -140,7 +150,6 @@ final class PackageLibrary {
         repairSelection()
     }
 
-    /// Returns whether Homebrew currently reports the named formula as installed.
     /// Returns whether Homebrew currently reports the named package as installed.
     ///
     /// - Parameters:
@@ -164,41 +173,93 @@ final class PackageLibrary {
         kind: ManagedPackageKind,
         context: ModelContext
     ) async {
-        let installedName = packageName.split(separator: "/").last.map(String.init) ?? packageName
-        guard !isLoading, !isPackageInstalled(named: installedName, kind: kind) else { return }
-
-        isLoading = true
-        errorMessage = nil
-        currentCommandProgress = "Installing \(packageName)"
-        appendLog(
-            .state,
-            "Installing \(kind.title.lowercased())",
-            detail: "Package: \(packageName)"
-        )
-        appendLog(.command, "Executing command", detail: installCommand(packageName: packageName, kind: kind))
-
         do {
-            try await service.installPackage(
-                packageName: packageName,
-                kind: kind,
-                disablesTapTrustChecks: disablesTapTrustChecks
-            )
-            appendLog(
-                .success,
-                "\(kind.title) installed",
-                detail: "Refreshing installed packages after \(packageName)."
-            )
-            currentCommandProgress = "Refreshing installed packages"
-            await refresh(from: context)
-        } catch is CancellationError {
-            appendLog(.info, "\(kind.title) installation cancelled", detail: "Package: \(packageName)")
+            let command = try HomebrewInstallCommand(packageName: packageName, kind: kind)
+            await installPackage(using: command, context: context)
         } catch {
             errorMessage = error.localizedDescription
+            homebrewCommandStatus = .failed(error.localizedDescription)
             appendLog(.error, "\(kind.title) installation failed", detail: error.localizedDescription)
         }
+    }
 
-        currentCommandProgress = nil
-        isLoading = false
+    /// Runs one validated install command and refreshes installed package state.
+    ///
+    /// All install entry points call this method so catalog installs, custom
+    /// installs, and the command runner share authentication, trust settings,
+    /// output delivery, logging, and persistence refresh behavior.
+    ///
+    /// - Parameters:
+    ///   - command: Validated, type-qualified Homebrew command.
+    ///   - context: SwiftData model context used by the follow-up refresh.
+    /// - Returns: Whether Homebrew completed the install command successfully.
+    @discardableResult
+    func installPackage(
+        using command: HomebrewInstallCommand,
+        context: ModelContext
+    ) async -> Bool {
+        do {
+            return await runHomebrewCommand(
+                try command.homebrewCommand,
+                context: context
+            )
+        } catch {
+            errorMessage = error.localizedDescription
+            homebrewCommandStatus = .failed(error.localizedDescription)
+            appendLog(.error, "\(command.kind.title) installation failed", detail: error.localizedDescription)
+            return false
+        }
+    }
+
+    /// Runs one command from the native allow-list and refreshes package state where needed.
+    ///
+    /// - Parameters:
+    ///   - command: Validated operation and direct Homebrew argument vector.
+    ///   - context: SwiftData model context used by an applicable follow-up refresh.
+    /// - Returns: Whether Homebrew completed the selected command successfully.
+    @discardableResult
+    func runHomebrewCommand(
+        _ command: HomebrewCommand,
+        context: ModelContext
+    ) async -> Bool {
+        guard canRun(command) else { return false }
+
+        let progressSessionID = prepareCommand(command)
+
+        do {
+            try await service.runCommand(
+                command,
+                disablesTapTrustChecks: disablesTapTrustChecks
+            ) { [weak self] line in
+                guard let self, activeProgressSessionID == progressSessionID else { return }
+                currentCommandProgress = line
+                appendCommandOutput(line)
+            }
+            activeProgressSessionID = nil
+            homebrewCommandStatus = .succeeded
+            appendLog(
+                .success,
+                String(localized: command.operation.completionTitle),
+                detail: command.displayString
+            )
+
+            if command.operation.refreshesInstalledPackages {
+                currentCommandProgress = "Refreshing installed packages"
+                await refresh(from: context)
+                currentCommandProgress = nil
+                isLoading = false
+            } else {
+                finishCommand()
+            }
+            return true
+        } catch is CancellationError {
+            recordCancelledCommand(command)
+        } catch {
+            recordFailedCommand(command, error: error)
+        }
+
+        finishCommand()
+        return false
     }
 
     /// Loads package snapshots from SwiftData into memory.
@@ -487,6 +548,81 @@ extension PackageLibrary {
         }
     }
 
+    /// Whether shared state and installed-package constraints allow this command.
+    private func canRun(_ command: HomebrewCommand) -> Bool {
+        guard isLoading == false else { return false }
+        guard let installedName = command.installedPackageName,
+              let packageKind = command.packageKind else {
+            return true
+        }
+
+        let isInstalled = isPackageInstalled(named: installedName, kind: packageKind)
+        if command.operation.rejectsInstalledPackage {
+            return isInstalled == false
+        }
+        if command.operation.requiresInstalledPackage {
+            return isInstalled
+        }
+        return true
+    }
+
+    /// Adds a streamed command line while keeping the dedicated console bounded.
+    private func appendCommandOutput(_ line: String) {
+        homebrewCommandOutput.append(line)
+        if homebrewCommandOutput.count > maximumCommandOutputLineCount {
+            homebrewCommandOutput.removeFirst(homebrewCommandOutput.count - maximumCommandOutputLineCount)
+        }
+    }
+
+    /// Resets visible command state and returns the output callback identity.
+    private func prepareCommand(_ command: HomebrewCommand) -> UUID {
+        isLoading = true
+        errorMessage = nil
+        homebrewCommand = command
+        homebrewCommandOutput = []
+        homebrewCommandStatus = .running
+        currentCommandProgress = String(localized: command.operation.progressTitle)
+        appendLog(
+            .state,
+            String(localized: command.operation.progressTitle),
+            detail: command.packageName.map { "Package: \($0)" }
+        )
+        appendLog(.command, "Executing command", detail: command.displayString)
+
+        let sessionID = UUID()
+        activeProgressSessionID = sessionID
+        return sessionID
+    }
+
+    /// Records cooperative cancellation without presenting it as a failure.
+    private func recordCancelledCommand(_ command: HomebrewCommand) {
+        activeProgressSessionID = nil
+        homebrewCommandStatus = .cancelled
+        appendLog(
+            .info,
+            "Homebrew command cancelled",
+            detail: command.displayString
+        )
+    }
+
+    /// Publishes a failed command to the result, status banner, and log.
+    private func recordFailedCommand(_ command: HomebrewCommand, error: any Error) {
+        activeProgressSessionID = nil
+        errorMessage = error.localizedDescription
+        homebrewCommandStatus = .failed(error.localizedDescription)
+        appendLog(
+            .error,
+            "\(String(localized: command.operation.title)) failed",
+            detail: error.localizedDescription
+        )
+    }
+
+    /// Restores shared operation state after a failed or cancelled command.
+    private func finishCommand() {
+        currentCommandProgress = nil
+        isLoading = false
+    }
+
     /// Rebuilds the display collection when package or filter state changes.
     private func recomputeFilteredPackages() {
         let matchingPackages = packages.filter { package in
@@ -708,10 +844,6 @@ extension PackageLibrary {
         }
     }
 
-    /// User-facing Homebrew command for a type-qualified package installation.
-    private func installCommand(packageName: String, kind: ManagedPackageKind) -> String {
-        HomebrewInstallCommand(packageName: packageName, kind: kind).displayString
-    }
 }
 
 extension PackageLibrary {

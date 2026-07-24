@@ -10,13 +10,12 @@ HomebrewApp also loads `brew tap-info --installed --json`. The `formula_names` a
 
 Tapped packages are installed with their fully qualified names. Formula actions run `brew install --formula user/repository/formula`, while cask actions run `brew install --cask user/repository/cask`. This preserves the selected tap when another source publishes a package with the same short name and lets Homebrew trust only the explicitly selected item.
 
-To change an install without leaving Discover, open the menu beside **Install** and choose **Install with options…**. Enter extra Homebrew flags in the sheet, inspect the command preview, and then install. The sheet accepts only install options; package targets, command chaining, redirects, substitutions, and type flags are rejected so the selected formula or cask remains the command target.
-
+The primary **Install** button keeps the one-click workflow. To change an install without leaving Discover, open its adjacent menu and choose **Install with options…**. Add flags such as `--HEAD` or `--build-from-source`, review the type-qualified command preview, then follow Homebrew output and the final result. The sheet accepts only install options; package targets, command chaining, redirects, substitutions, and type flags are rejected so the selected formula or cask remains the command target.
 For example, to install the WhatCable app entirely through HomebrewApp:
 
 1. Open **Discover**, choose **Manage Taps**, and add `darrylmorley/whatcable`.
 2. Search for `whatcable` and select the result marked as a cask.
-3. Choose **Install**. HomebrewApp runs `brew install --cask darrylmorley/whatcable/whatcable`, handles any administrator prompt, and refreshes the installed package list afterward.
+3. Choose **Install** for the default command, or choose **Install with options…** from the adjacent chevron to add validated flags. HomebrewApp preserves `brew install --cask darrylmorley/whatcable/whatcable`, handles any administrator prompt, and refreshes the installed package list afterward.
 
 ## Manage Homebrew Taps
 
@@ -39,3 +38,4 @@ Tap commands inherit the **Disable tap trust checks** preference from Settings. 
 - ``HomebrewTap``
 - ``PackageLibrary``
 - ``HomebrewServicing``
+- ``FormulaInstallOptionsView``

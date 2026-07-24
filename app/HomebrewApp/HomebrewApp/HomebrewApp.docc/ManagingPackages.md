@@ -43,7 +43,7 @@ Some cask installers and uninstallers require administrator access. For package 
 
 ## Command Mapping
 
-On macOS, `HomebrewCLIService` maps app actions to Homebrew commands. Custom installs launch Homebrew directly with an argument vector rather than a shell, while preserving the app's authentication, tap-trust, logging, refresh, and installed-state checks. The service applies noninteractive Homebrew environment flags, drains stdout and stderr continuously, and terminates commands that exceed the timeout.
+On macOS, `HomebrewCLIService` maps app actions to Homebrew commands. Custom installs and allowed Command Runner operations launch `brew` directly through `/usr/bin/env` with separate argument-vector elements rather than a shell, while preserving the app's authentication, tap-trust, logging, refresh, and installed-state checks. The service applies noninteractive Homebrew environment flags, drains stdout and stderr continuously, terminates cancelled commands, and stops commands that exceed the timeout.
 
 ## Related Types
 

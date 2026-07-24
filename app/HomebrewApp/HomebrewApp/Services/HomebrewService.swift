@@ -31,16 +31,16 @@ protocol HomebrewServicing: Sendable {
     ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func removeTap(name: String, disablesTapTrustChecks: Bool) async throws
 
-    /// Installs a formula or cask from the Homebrew catalog.
+    /// Runs one validated command from the app's explicit Homebrew allow-list.
     ///
     /// - Parameters:
-    ///   - packageName: Short or tap-qualified package name published by Homebrew.
-    ///   - kind: Whether Homebrew should resolve the package as a formula or cask.
+    ///   - command: Validated operation, package identity, and option arguments.
     ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
-    func installPackage(
-        packageName: String,
-        kind: ManagedPackageKind,
-        disablesTapTrustChecks: Bool
+    ///   - output: Optional main-actor handler for complete, ordered output lines.
+    func runCommand(
+        _ command: HomebrewCommand,
+        disablesTapTrustChecks: Bool,
+        output: HomebrewProgressHandler?
     ) async throws
 
     /// Fetches the newest Homebrew and formula metadata before package upgrades.
@@ -207,12 +207,14 @@ struct MockHomebrewService: HomebrewServicing {
     /// No-op sample tap removal.
     func removeTap(name: String, disablesTapTrustChecks: Bool) async throws {}
 
-    /// No-op sample package installation.
-    func installPackage(
-        packageName: String,
-        kind: ManagedPackageKind,
-        disablesTapTrustChecks: Bool
-    ) async throws {}
+    /// Sample execution for one allowed Homebrew command.
+    func runCommand(
+        _ command: HomebrewCommand,
+        disablesTapTrustChecks: Bool,
+        output: HomebrewProgressHandler?
+    ) async throws {
+        output?("==> \(command.displayString)")
+    }
 
     /// No-op sample Homebrew metadata update.
     func updateHomebrew(disablesTapTrustChecks: Bool) async throws {}
@@ -242,11 +244,17 @@ struct MockHomebrewService: HomebrewServicing {
 }
 
 #if os(macOS)
+/// Output delivery settings kept together across the Homebrew process boundary.
+nonisolated private struct HomebrewServiceOutput: Sendable {
+    let handler: HomebrewProgressHandler?
+    let mode: HomebrewOutputMode
+}
+
 /// Homebrew CLI-backed package service.
 ///
-/// Commands are delegated to `/bin/zsh -lc` so the user's login shell setup can
-/// initialize Homebrew through `.zprofile`. The service also injects common
-/// Homebrew environment flags to keep reads noninteractive and predictable.
+/// Commands are passed as argv elements to `/usr/bin/env brew`; no user-entered
+/// value is evaluated by a shell. The service injects common Homebrew paths and
+/// environment flags to keep reads noninteractive and predictable.
 struct HomebrewCLIService: HomebrewServicing {
     /// Loads installed formulae and casks from `brew info --json=v2 --installed`.
     ///
@@ -271,17 +279,18 @@ struct HomebrewCLIService: HomebrewServicing {
         }
     }
 
-    /// Runs a type-qualified install for a package selected from the catalog.
-    func installPackage(
-        packageName: String,
-        kind: ManagedPackageKind,
-        disablesTapTrustChecks: Bool
+    /// Runs one validated operation and streams all output lines.
+    func runCommand(
+        _ command: HomebrewCommand,
+        disablesTapTrustChecks: Bool,
+        output: HomebrewProgressHandler?
     ) async throws {
-        let command = HomebrewInstallCommand(packageName: packageName, kind: kind)
         _ = try await brewJSON(
             arguments: command.arguments,
-            timeout: 60 * 60,
-            allowsAdministratorAuthentication: true,
+            timeout: command.operation.timeout,
+            progress: output,
+            outputMode: .allLines,
+            allowsAdministratorAuthentication: command.operation.allowsAdministratorAuthentication,
             disablesTapTrustChecks: disablesTapTrustChecks
         )
     }
@@ -386,39 +395,35 @@ extension HomebrewCLIService {
         arguments: [String],
         timeout: TimeInterval = 45,
         progress: HomebrewProgressHandler? = nil,
+        outputMode: HomebrewOutputMode = .conciseProgress,
         allowsAdministratorAuthentication: Bool = false,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
         try await runBrew(
             arguments: arguments,
             timeout: timeout,
-            progress: progress,
+            output: HomebrewServiceOutput(handler: progress, mode: outputMode),
             allowsAdministratorAuthentication: allowsAdministratorAuthentication,
             disablesTapTrustChecks: disablesTapTrustChecks
         )
     }
 
-    /// Wraps a Homebrew command in a login zsh invocation.
-    ///
-    /// Homebrew is commonly initialized from `.zprofile` through
-    /// `eval "$(/opt/homebrew/bin/brew shellenv)"`. Launching a login shell allows
-    /// that setup to run without loading interactive `.zshrc` prompt plugins.
+    /// Runs Homebrew directly with an argument array rather than a shell command.
     private func runBrew(
         arguments: [String],
         timeout: TimeInterval,
-        progress: HomebrewProgressHandler?,
+        output: HomebrewServiceOutput,
         allowsAdministratorAuthentication: Bool,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
-        let shellURL = URL(fileURLWithPath: "/bin/zsh")
-        let command = "exec brew \(arguments.map(\.quotedForShell).joined(separator: " "))"
         return try await runExecutable(
-            shellURL,
-            arguments: ["-lc", command],
+            URL(filePath: "/usr/bin/env"),
+            arguments: ["brew"] + arguments,
             reportedExecutablePath: "brew",
             reportedArguments: arguments,
             timeout: timeout,
-            progress: progress,
+            progress: output.handler,
+            outputMode: output.mode,
             allowsAdministratorAuthentication: allowsAdministratorAuthentication,
             disablesTapTrustChecks: disablesTapTrustChecks
         )
@@ -447,6 +452,7 @@ extension HomebrewCLIService {
         reportedArguments: [String]? = nil,
         timeout: TimeInterval = 45,
         progress: HomebrewProgressHandler? = nil,
+        outputMode: HomebrewOutputMode = .conciseProgress,
         allowsAdministratorAuthentication: Bool = false,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
@@ -462,110 +468,137 @@ extension HomebrewCLIService {
         }
         defer { authenticationHelper?.remove() }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = executableURL
-            process.arguments = arguments
+        let cancellationController = ProcessCancellationController()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let process = Process()
+                process.executableURL = executableURL
+                process.arguments = arguments
 
-            process.environment = HomebrewCommandEnvironment.make(
-                inheriting: ProcessInfo.processInfo.environment,
-                resolvedPATH: resolvedPATH,
-                disablesTapTrustChecks: disablesTapTrustChecks,
-                askpassPath: authenticationHelper?.executableURL.path
-            )
+                process.environment = HomebrewCommandEnvironment.make(
+                    inheriting: ProcessInfo.processInfo.environment,
+                    resolvedPATH: resolvedPATH,
+                    disablesTapTrustChecks: disablesTapTrustChecks,
+                    askpassPath: authenticationHelper?.executableURL.path
+                )
 
-            let displayPath = reportedExecutablePath ?? executableURL.path
-            let displayArguments = reportedArguments ?? arguments
-            let output = Pipe()
-            let error = Pipe()
-            let outputBuffer = ProcessOutputBuffer()
-            let errorBuffer = ProcessOutputBuffer()
-            let completion = ProcessCompletion(continuation)
-            let progressDelivery = progress.map { HomebrewProgressDelivery(progress: $0) }
-            let outputObserver = progressDelivery.map { HomebrewProcessOutputObserver(delivery: $0) }
-            let errorObserver = progressDelivery.map { HomebrewProcessOutputObserver(delivery: $0) }
-
-            output.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                outputBuffer.append(data)
-                outputObserver?.consume(data)
-            }
-            error.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                errorBuffer.append(data)
-                errorObserver?.consume(data)
-            }
-
-            process.standardOutput = output
-            process.standardError = error
-            process.terminationHandler = { process in
-                output.fileHandleForReading.readabilityHandler = nil
-                error.fileHandleForReading.readabilityHandler = nil
-                let remainingOutput = output.fileHandleForReading.readDataToEndOfFile()
-                let remainingError = error.fileHandleForReading.readDataToEndOfFile()
-                outputBuffer.append(remainingOutput)
-                errorBuffer.append(remainingError)
-                outputObserver?.consume(remainingOutput)
-                errorObserver?.consume(remainingError)
-                outputObserver?.finish()
-                errorObserver?.finish()
-
-                let result: Result<Data, any Error>
-                if process.terminationStatus == 0 {
-                    result = .success(outputBuffer.data)
-                } else {
-                    let message = String(data: errorBuffer.data, encoding: .utf8)
-                        ?? "process exited with status \(process.terminationStatus)"
-                    result = .failure(
-                        HomebrewServiceError.commandFailed(
-                            executablePath: displayPath,
-                            arguments: displayArguments,
-                            message: message.trimmingCharacters(in: .whitespacesAndNewlines)
-                        )
-                    )
+                let displayPath = reportedExecutablePath ?? executableURL.path
+                let displayArguments = reportedArguments ?? arguments
+                let output = Pipe()
+                let error = Pipe()
+                let outputBuffer = ProcessOutputBuffer()
+                let errorBuffer = ProcessOutputBuffer()
+                let completion = ProcessCompletion(continuation)
+                let progressDelivery = progress.map { HomebrewProgressDelivery(progress: $0) }
+                let outputObserver = progressDelivery.map {
+                    HomebrewProcessOutputObserver(delivery: $0, outputMode: outputMode)
+                }
+                let errorObserver = progressDelivery.map {
+                    HomebrewProcessOutputObserver(delivery: $0, outputMode: outputMode)
                 }
 
-                completion.finish(result, after: progressDelivery)
-            }
+                output.fileHandleForReading.readabilityHandler = { handle in
+                    let data = handle.availableData
+                    outputBuffer.append(data)
+                    outputObserver?.consume(data)
+                }
+                error.fileHandleForReading.readabilityHandler = { handle in
+                    let data = handle.availableData
+                    errorBuffer.append(data)
+                    errorObserver?.consume(data)
+                }
 
-            do {
-                try process.run()
-            } catch {
-                completion.finish(
-                    .failure(
-                        HomebrewServiceError.commandFailed(
-                            executablePath: displayPath,
-                            arguments: displayArguments,
-                            message: error.localizedDescription
+                process.standardOutput = output
+                process.standardError = error
+                process.terminationHandler = { process in
+                    output.fileHandleForReading.readabilityHandler = nil
+                    error.fileHandleForReading.readabilityHandler = nil
+                    let remainingOutput = output.fileHandleForReading.readDataToEndOfFile()
+                    let remainingError = error.fileHandleForReading.readDataToEndOfFile()
+                    outputBuffer.append(remainingOutput)
+                    errorBuffer.append(remainingError)
+                    outputObserver?.consume(remainingOutput)
+                    errorObserver?.consume(remainingError)
+                    outputObserver?.finish()
+                    errorObserver?.finish()
+
+                    let result: Result<Data, any Error>
+                    if cancellationController.isCancellationRequested {
+                        result = .failure(CancellationError())
+                    } else if process.terminationStatus == 0 {
+                        result = .success(outputBuffer.data)
+                    } else {
+                        let message = String(data: errorBuffer.data, encoding: .utf8)
+                            ?? "process exited with status \(process.terminationStatus)"
+                        result = .failure(
+                            HomebrewServiceError.commandFailed(
+                                executablePath: displayPath,
+                                arguments: displayArguments,
+                                message: message.trimmingCharacters(in: .whitespacesAndNewlines)
+                            )
                         )
+                    }
+
+                    cancellationController.clear()
+                    completion.finish(result, after: progressDelivery)
+                }
+
+                cancellationController.register(process)
+                guard cancellationController.isCancellationRequested == false, Task.isCancelled == false else {
+                    cancellationController.clear()
+                    completion.finish(.failure(CancellationError()), after: progressDelivery)
+                    return
+                }
+
+                do {
+                    try process.run()
+                } catch {
+                    cancellationController.clear()
+                    if cancellationController.isCancellationRequested || Task.isCancelled {
+                        completion.finish(.failure(CancellationError()), after: progressDelivery)
+                    } else {
+                        completion.finish(
+                            .failure(
+                                HomebrewServiceError.commandFailed(
+                                    executablePath: displayPath,
+                                    arguments: displayArguments,
+                                    message: error.localizedDescription
+                                )
+                            )
+                        )
+                    }
+                    return
+                }
+
+                cancellationController.terminateIfCancellationRequested()
+
+                Task {
+                    try? await Task.sleep(for: .seconds(timeout))
+                    guard process.isRunning else { return }
+                    process.terminate()
+                    completion.finish(
+                        .failure(
+                            HomebrewServiceError.commandTimedOut(
+                                executablePath: displayPath,
+                                arguments: displayArguments,
+                                seconds: timeout
+                            )
+                        ),
+                        after: progressDelivery
                     )
-                )
-                return
+                }
             }
-
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                guard process.isRunning else { return }
-                process.terminate()
-                completion.finish(
-                    .failure(
-                        HomebrewServiceError.commandTimedOut(
-                            executablePath: displayPath,
-                            arguments: displayArguments,
-                            seconds: timeout
-                        )
-                    ),
-                    after: progressDelivery
-                )
-            }
+        } onCancel: {
+            cancellationController.cancel()
         }
     }
     // swiftlint:enable function_body_length
 
-    /// PATH supplied to the launched shell before it reads user startup files.
+    /// PATH supplied to `/usr/bin/env` when resolving the Homebrew executable.
     ///
     /// The default paths include Apple Silicon and Intel Homebrew locations so
-    /// `.zprofile` can call `brew shellenv` even when the app itself was launched
-    /// with a minimal GUI environment.
+    /// Homebrew remains discoverable when the app is launched with a minimal GUI
+    /// environment.
     private var resolvedPATH: String {
         let defaultPaths = [
             "/opt/homebrew/bin",
@@ -695,6 +728,51 @@ nonisolated private final class ProcessOutputBuffer: @unchecked Sendable {
     }
 }
 
+/// Lock-protected bridge from Swift task cancellation to `Process.terminate()`.
+nonisolated private final class ProcessCancellationController: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancellationRequested = false
+
+    /// Whether the parent Swift task has requested cancellation.
+    var isCancellationRequested: Bool {
+        lock.withLock { cancellationRequested }
+    }
+
+    /// Registers the process that should be terminated if cancellation arrives.
+    func register(_ process: Process) {
+        lock.withLock {
+            self.process = process
+        }
+    }
+
+    /// Records cancellation and terminates a process that has already started.
+    func cancel() {
+        let process = lock.withLock {
+            cancellationRequested = true
+            return self.process
+        }
+        guard let process, process.isRunning else { return }
+        process.terminate()
+    }
+
+    /// Closes the race where cancellation arrives immediately before launch.
+    func terminateIfCancellationRequested() {
+        let process = lock.withLock {
+            cancellationRequested ? self.process : nil
+        }
+        guard let process, process.isRunning else { return }
+        process.terminate()
+    }
+
+    /// Releases the finished process and breaks its termination-handler retain cycle.
+    func clear() {
+        lock.withLock {
+            process = nil
+        }
+    }
+}
+
 /// Top-level response returned by `brew info --json=v2`.
 private struct BrewInfoResponse: Decodable {
     /// Installed formulae in the response.
@@ -768,10 +846,4 @@ private extension Array where Element: Hashable {
     }
 }
 
-private extension String {
-    /// Single-quotes a string for safe use as one shell argument.
-    var quotedForShell: String {
-        "'\(replacingOccurrences(of: "'", with: "'\\''"))'"
-    }
-}
 #endif

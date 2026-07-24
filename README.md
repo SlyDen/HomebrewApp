@@ -19,10 +19,16 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 - Search the public Homebrew formula registry together with formulae and casks from installed taps.
 - Inspect package metadata, aliases, versions, and dependencies before installation.
 - Install formulae and casks with type-qualified Homebrew commands.
-- Add optional Homebrew install flags through **Custom Install**, **Command Runner**, or **Install with options…** in Discover.
-- Preview each custom install command before running it; arguments are validated as Homebrew options rather than executed through a shell.
+- Keep the one-click install action, or choose **Install with options…** beside it to add validated flags and review the command first.
 - Preserve fully qualified names for third-party tap packages to avoid selecting an identically named package from another source.
 - Add, refresh, and remove Homebrew taps without leaving the app.
+
+### Run custom installs
+
+- Use **Custom Install** for a guided formula or cask install with optional Homebrew flags.
+- Use the **Command Runner** picker for **Install Package**, **Package Info**, **Update Homebrew**, **Upgrade Package**, **Cleanup**, or **Uninstall Package**.
+- Preview the exact command and follow live output, completion, failure, or cancellation in place.
+- Pass parameters as validated arguments; shell operators, redirects, additional package targets, and arbitrary commands are rejected.
 
 ### Maintain Homebrew
 
@@ -46,7 +52,7 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 - A working [Homebrew](https://brew.sh/) installation
 - Xcode 27 beta 3 or later to build from source
 
-Homebrew must be available to the user's login shell. HomebrewApp launches commands through `/bin/zsh -lc`, allowing the usual `.zprofile` Homebrew setup to load.
+Homebrew must be installed in `/opt/homebrew`, `/usr/local`, or another directory already present in the app's inherited `PATH`. HomebrewApp launches `brew` directly through `/usr/bin/env` with an argument array; it does not evaluate package names or install parameters as shell commands.
 
 ## Build from source
 
@@ -69,6 +75,8 @@ xcodebuild build \
 Some cask operations need administrator access. HomebrewApp creates a temporary user-only `SUDO_ASKPASS` helper that displays a native hidden-password dialog. The password is passed directly to `sudo`, is never stored in app state or logs, and the helper is removed when the command exits.
 
 ![HomebrewApp administrator password prompt displayed while a package operation is running.](app/HomebrewApp/HomebrewApp/HomebrewApp.docc/administrator-password-prompt.png)
+
+Custom command parameters are tokenized without shell evaluation. Every extra value must be an option, option values use `--option=value`, and package type comes from the separate Formula/Cask control. The command runner exposes only its native allow-list, keeps at most one package target, and prevents command chaining or redirection.
 
 The **Disable tap trust checks** setting is off by default. Prefer fully qualified package names and enable the broader override only when you understand and trust the affected third-party taps.
 

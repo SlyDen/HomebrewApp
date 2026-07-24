@@ -3,6 +3,15 @@ import Foundation
 /// Main-actor callback used to publish concise progress from a Homebrew command.
 typealias HomebrewProgressHandler = @MainActor @Sendable (String) -> Void
 
+/// Selects whether process output is reduced to concise progress or delivered line by line.
+nonisolated enum HomebrewOutputMode: Sendable {
+    /// Publishes only status lines that are useful in compact operation banners.
+    case conciseProgress
+
+    /// Publishes every non-empty output line for a command console.
+    case allLines
+}
+
 /// Serializes progress callbacks and exposes a completion point for process shutdown.
 ///
 /// Pipe callbacks can arrive on different threads. Chaining each delivery behind the
@@ -50,15 +59,18 @@ nonisolated final class HomebrewProcessOutputObserver: @unchecked Sendable {
     private let lock = NSLock()
     private var bufferedData = Data()
     private let delivery: HomebrewProgressDelivery
+    private let outputMode: HomebrewOutputMode
 
     /// Creates an observer that reports parsed progress on the main actor.
-    init(progress: @escaping HomebrewProgressHandler) {
+    init(progress: @escaping HomebrewProgressHandler, outputMode: HomebrewOutputMode = .conciseProgress) {
         delivery = HomebrewProgressDelivery(progress: progress)
+        self.outputMode = outputMode
     }
 
     /// Creates an observer that shares an ordered delivery queue with another pipe.
-    init(delivery: HomebrewProgressDelivery) {
+    init(delivery: HomebrewProgressDelivery, outputMode: HomebrewOutputMode = .conciseProgress) {
         self.delivery = delivery
+        self.outputMode = outputMode
     }
 
     /// Accepts an arbitrary stdout or stderr chunk.
@@ -102,19 +114,30 @@ nonisolated final class HomebrewProcessOutputObserver: @unchecked Sendable {
 
     /// Parses lines and delivers meaningful changes to observable state.
     private func publish(_ lines: [String]) {
-        let messages = lines.compactMap(HomebrewOutputParser.progressMessage(from:))
+        let messages = lines.compactMap { line in
+            switch outputMode {
+            case .conciseProgress:
+                HomebrewOutputParser.progressMessage(from: line)
+            case .allLines:
+                HomebrewOutputParser.outputLine(from: line)
+            }
+        }
         delivery.publish(messages)
     }
 }
 
 /// Extracts concise package-operation progress from Homebrew's human-readable output.
 struct HomebrewOutputParser {
-    /// Returns a user-facing progress message for a significant Homebrew output line.
-    nonisolated static func progressMessage(from output: String) -> String? {
+    /// Returns one printable line with terminal control sequences removed.
+    nonisolated static func outputLine(from output: String) -> String? {
         let line = removingANSIEscapeSequences(from: output)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        return line.isEmpty ? nil : line
+    }
 
-        guard !line.isEmpty else { return nil }
+    /// Returns a user-facing progress message for a significant Homebrew output line.
+    nonisolated static func progressMessage(from output: String) -> String? {
+        guard let line = outputLine(from: output) else { return nil }
 
         if line.localizedCaseInsensitiveContains("password may be necessary") {
             if let packageName = packageNameRequiringAdministratorAccess(in: line) {

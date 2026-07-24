@@ -17,8 +17,9 @@ Use HomebrewApp to:
 - Browse installed formulae and casks with searchable names, summaries, version counts, and package categories.
 - Search the public formula registry together with formulae and casks from installed taps.
 - Install type-qualified tapped packages, including fully qualified third-party casks.
-- Run a custom, previewed `brew install` with validated extra options from Custom Install or Command Runner.
-- Add extra install options for a selected Discover result through the Install menu.
+- Run a guided custom install, or choose an allowed install, info, Homebrew update, package upgrade, cleanup, or uninstall operation in Command Runner.
+- Preview validated arguments, follow live output and results, and cancel an active custom command.
+- Add extra install options for a selected Discover result through the **Install with options…** menu.
 - List, add, refresh, and remove Homebrew taps from the Discover toolbar.
 - Inspect package details including homepage links, install dates, identifiers, and installed versions.
 - Run package actions such as upgrade, reinstall, force reinstall, delete, make active, and version-specific delete.
@@ -35,6 +36,7 @@ Use HomebrewApp to:
 
 - <doc:BrowsingPackages>
 - <doc:DiscoveringFormulae>
+- <doc:CustomInstallingPackages>
 - <doc:ManagingPackages>
 - <doc:SettingsAndExport>
 
@@ -46,6 +48,8 @@ Use HomebrewApp to:
 - ``PackageDetailView``
 - ``FormulaRegistryView``
 - ``RegistryInstallButton``
+- ``CustomInstallView``
+- ``CommandRunnerView``
 - ``TapManagementView``
 - ``AppSettingsView``
 
@@ -63,6 +67,7 @@ Use HomebrewApp to:
 ### Services and Persistence
 
 - ``HomebrewServicing``
+- ``HomebrewInstallCommand``
 - ``HomebrewServiceFactory``
 - ``HomebrewCLIService``
 - ``HomebrewInstallCommand``
