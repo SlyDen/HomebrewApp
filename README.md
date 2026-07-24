@@ -19,6 +19,8 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 - Search the public Homebrew formula registry together with formulae and casks from installed taps.
 - Inspect package metadata, aliases, versions, and dependencies before installation.
 - Install formulae and casks with type-qualified Homebrew commands.
+- Add optional Homebrew install flags through **Custom Install**, **Command Runner**, or **Install with options…** in Discover.
+- Preview each custom install command before running it; arguments are validated as Homebrew options rather than executed through a shell.
 - Preserve fully qualified names for third-party tap packages to avoid selecting an identically named package from another source.
 - Add, refresh, and remove Homebrew taps without leaving the app.
 
@@ -65,6 +67,8 @@ xcodebuild build \
 ## Security
 
 Some cask operations need administrator access. HomebrewApp creates a temporary user-only `SUDO_ASKPASS` helper that displays a native hidden-password dialog. The password is passed directly to `sudo`, is never stored in app state or logs, and the helper is removed when the command exits.
+
+![HomebrewApp administrator password prompt displayed while a package operation is running.](app/HomebrewApp/HomebrewApp/HomebrewApp.docc/administrator-password-prompt.png)
 
 The **Disable tap trust checks** setting is off by default. Prefer fully qualified package names and enable the broader override only when you understand and trust the affected third-party taps.
 

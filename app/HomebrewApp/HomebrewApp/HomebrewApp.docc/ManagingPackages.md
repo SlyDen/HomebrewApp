@@ -8,6 +8,12 @@ The detail pane surfaces the selected package's metadata, installed versions, an
 
 The Discover catalog also delegates new installations to `PackageLibrary`. Formulae use `brew install --formula`, casks use `brew install --cask`, and tap-provided packages retain their fully qualified `user/repository/package` names through command execution and installed-state refresh.
 
+## Custom Install and Command Runner
+
+Choose **Custom Install** in the sidebar to install a formula or cask by name with optional Homebrew install flags. Choose **Command Runner** for the same install-focused workflow with an expanded output view. Both screens preview the command before it runs, stream progress to the console, support cancellation, and refresh installed packages after completion.
+
+The Command Runner intentionally supports only `brew install`; it is not a shell or a general command executor. Extra parameters are parsed as individual Homebrew options. Values must be attached with `--option=value`, and package names, `--formula` or `--cask`, command separators, redirections, substitutions, and control characters are rejected. When the package type is known, HomebrewApp supplies the appropriate `--formula` or `--cask` argument itself.
+
 ![Package detail screen with package actions, installed versions, and metadata.](package-browser.png)
 
 Package-level actions include:
@@ -31,11 +37,13 @@ Every command appends structured log entries before and after execution. During 
 
 Some cask installers and uninstallers require administrator access. For package upgrades, reinstalls, and removals, the app supplies Homebrew with a temporary, user-only `SUDO_ASKPASS` helper that presents a native hidden-password dialog. The password passes directly to `sudo`; it is not retained in app state or written to logs, and the helper is removed when the command exits.
 
+![HomebrewApp administrator password prompt during a package operation.](administrator-password-prompt.png)
+
 ![Expanded log panel showing the refreshed package workflow, color-coded state badges, and console summary.](package-logs.png)
 
 ## Command Mapping
 
-On macOS, `HomebrewCLIService` maps app actions to Homebrew commands. The service launches Homebrew through `/bin/zsh -lc` so common login-shell Homebrew setup is available, applies noninteractive Homebrew environment flags, drains stdout and stderr continuously, and terminates commands that exceed the timeout.
+On macOS, `HomebrewCLIService` maps app actions to Homebrew commands. Custom installs launch Homebrew directly with an argument vector rather than a shell, while preserving the app's authentication, tap-trust, logging, refresh, and installed-state checks. The service applies noninteractive Homebrew environment flags, drains stdout and stderr continuously, and terminates commands that exceed the timeout.
 
 ## Related Types
 
