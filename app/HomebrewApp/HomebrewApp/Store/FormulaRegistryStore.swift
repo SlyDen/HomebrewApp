@@ -7,8 +7,8 @@ import Observation
 final class FormulaRegistryStore {
     @ObservationIgnored private let service: any FormulaRegistryServicing
 
-    /// Formulae fetched from the public Homebrew registry before local tap merging.
-    private var registryFormulae: [FormulaRegistryFormula] = []
+    /// Packages fetched from the public Homebrew registry before local tap merging.
+    private var registryCatalogItems: [FormulaRegistryFormula] = []
 
     /// Formulae and casks discovered from taps installed on this Mac.
     private var tappedCatalogItems: [FormulaRegistryFormula] = []
@@ -46,16 +46,16 @@ final class FormulaRegistryStore {
     /// Loads the registry once, or revalidates it when explicitly requested.
     func load(forceRefresh: Bool = false) async {
         guard isLoading == false else { return }
-        guard forceRefresh || registryFormulae.isEmpty else { return }
+        guard forceRefresh || registryCatalogItems.isEmpty else { return }
 
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
 
         do {
-            let incomingFormulae = try await service.fetchFormulae(forceRefresh: forceRefresh)
+            let incomingCatalogItems = try await service.fetchCatalog(forceRefresh: forceRefresh)
             try Task.checkCancellation()
-            registryFormulae = incomingFormulae
+            registryCatalogItems = incomingCatalogItems
             rebuildCatalog()
         } catch is CancellationError {
             return
@@ -77,7 +77,7 @@ final class FormulaRegistryStore {
 
     /// Merges public formula metadata with locally tapped packages using kind-qualified identity.
     private func rebuildCatalog() {
-        var formulaeByID = Dictionary(uniqueKeysWithValues: registryFormulae.map { ($0.id, $0) })
+        var formulaeByID = Dictionary(uniqueKeysWithValues: registryCatalogItems.map { ($0.id, $0) })
         for package in tappedCatalogItems where formulaeByID[package.id] == nil {
             formulaeByID[package.id] = package
         }

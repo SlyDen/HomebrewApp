@@ -51,10 +51,16 @@ nonisolated struct FormulaRegistryFormula: Decodable, Equatable, Hashable, Ident
     /// Whether maintainers have disabled new installations.
     let isDisabled: Bool
 
-    /// Public Homebrew Formulae detail page for this formula.
+    /// Public Homebrew Formulae detail page for an official formula or cask.
     var registryPage: URL? {
-        guard kind == .formula, tap == "homebrew/core" else { return nil }
-        return URL(string: "https://formulae.brew.sh/formula/\(name)")
+        switch (kind, tap) {
+        case (.formula, "homebrew/core"):
+            URL(string: "https://formulae.brew.sh/formula/\(name)")
+        case (.cask, "homebrew/cask"):
+            URL(string: "https://formulae.brew.sh/cask/\(name)")
+        default:
+            nil
+        }
     }
 
     private enum CodingKeys: String, CodingKey {

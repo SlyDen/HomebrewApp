@@ -15,7 +15,7 @@ HomebrewApp is a macOS package browser for Homebrew installations. It loads cach
 Use HomebrewApp to:
 
 - Browse installed formulae and casks with searchable names, summaries, version counts, and package categories.
-- Search the public formula registry together with formulae and casks from installed taps.
+- Search the public formula and cask registries together with packages from installed taps.
 - Install type-qualified tapped packages, including fully qualified third-party casks.
 - Run a guided custom install, or choose an allowed install, info, Homebrew update, package upgrade, cleanup, or uninstall operation in Command Runner.
 - Preview validated arguments, follow live output and results, and cancel an active custom command.

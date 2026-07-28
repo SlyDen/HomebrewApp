@@ -2,7 +2,7 @@ import Foundation
 
 /// Deterministic registry service used only by the SwiftUI preview.
 nonisolated struct PreviewFormulaRegistryService: FormulaRegistryServicing {
-    @concurrent func fetchFormulae(forceRefresh: Bool) async throws -> [FormulaRegistryFormula] {
+    @concurrent func fetchCatalog(forceRefresh: Bool) async throws -> [FormulaRegistryFormula] {
         [
             FormulaRegistryFormula(
                 name: "git",
@@ -19,6 +19,14 @@ nonisolated struct PreviewFormulaRegistryService: FormulaRegistryServicing {
                 homepage: URL(string: "https://github.com/BurntSushi/ripgrep"),
                 license: "Unlicense OR MIT",
                 versions: FormulaRegistryVersions(stable: "14.1.1", head: "HEAD", hasBottle: true)
+            ),
+            FormulaRegistryFormula(
+                name: "material-maker",
+                kind: .cask,
+                tap: "homebrew/cask",
+                summary: "Procedural material authoring and 3D painting tool",
+                homepage: URL(string: "https://rodzilla.itch.io/material-maker"),
+                versions: FormulaRegistryVersions(stable: "1.7", head: nil, hasBottle: false)
             )
         ]
     }

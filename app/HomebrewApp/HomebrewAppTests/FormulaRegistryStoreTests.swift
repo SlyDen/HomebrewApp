@@ -36,6 +36,67 @@ struct FormulaRegistryStoreTests {
         #expect(formula.registryPage?.absoluteString == "https://formulae.brew.sh/formula/wget")
     }
 
+    @Test func decodesOfficialCaskMetadataShape() throws {
+        let data = Data(
+            """
+            {
+              "token": "material-maker",
+              "full_token": "material-maker",
+              "old_tokens": ["materialmaker"],
+              "tap": "homebrew/cask",
+              "name": ["Material Maker"],
+              "desc": "Procedural material authoring and 3D painting tool",
+              "homepage": "https://rodzilla.itch.io/material-maker",
+              "version": "1.7",
+              "deprecated": false,
+              "disabled": false
+            }
+            """.utf8
+        )
+
+        let cask = try JSONDecoder().decode(FormulaRegistryCask.self, from: data)
+        let package = cask.catalogItem
+
+        #expect(package.name == "material-maker")
+        #expect(package.kind == .cask)
+        #expect(package.tap == "homebrew/cask")
+        #expect(package.aliases == ["materialmaker"])
+        #expect(package.versions.stable == "1.7")
+        #expect(package.registryPage?.absoluteString == "https://formulae.brew.sh/cask/material-maker")
+    }
+
+    @Test func combinesOfficialFormulaAndCaskCatalogs() throws {
+        let formulaData = Data(
+            """
+            [{
+              "name": "wget",
+              "full_name": "wget",
+              "tap": "homebrew/core",
+              "desc": "Internet file retriever",
+              "versions": { "stable": "1.25.0", "head": null, "bottle": true }
+            }]
+            """.utf8
+        )
+        let caskData = Data(
+            """
+            [{
+              "token": "material-maker",
+              "full_token": "material-maker",
+              "tap": "homebrew/cask",
+              "desc": "Procedural material authoring and 3D painting tool",
+              "version": "1.7"
+            }]
+            """.utf8
+        )
+
+        let catalog = try FormulaRegistryService.decodeCatalog(
+            formulaData: formulaData,
+            caskData: caskData
+        )
+
+        #expect(catalog.map(\.id) == ["formula:wget", "cask:material-maker"])
+    }
+
     @Test func searchesNamesAliasesAndDescriptions() async {
         let store = FormulaRegistryStore(
             service: StubFormulaRegistryService(formulae: FormulaRegistryFixtures.formulae)
@@ -105,7 +166,7 @@ struct FormulaRegistryStoreTests {
 private nonisolated struct StubFormulaRegistryService: FormulaRegistryServicing {
     let formulae: [FormulaRegistryFormula]
 
-    @concurrent func fetchFormulae(forceRefresh: Bool) async throws -> [FormulaRegistryFormula] {
+    @concurrent func fetchCatalog(forceRefresh: Bool) async throws -> [FormulaRegistryFormula] {
         formulae
     }
 }

@@ -1,10 +1,10 @@
 # Discovering Formulae, Casks, and Managing Taps
 
-Search the public Homebrew formula catalog together with formulae and casks from taps installed on your Mac.
+Search the public Homebrew formula and cask catalogs together with packages from taps installed on your Mac.
 
 ## Overview
 
-Open the **Discover** tab to browse the public Homebrew formula registry and packages contributed by installed taps. Search matches package names, fully qualified names, aliases, descriptions, and tap names. Formulae use a package icon, while casks use an application-window icon. Select a result to inspect its available metadata and install it through the same authenticated Homebrew workflow used by the installed-package browser.
+Open the **Discover** tab to browse the public Homebrew formula and cask registries plus packages contributed by installed taps. Search matches package names, fully qualified names, aliases, descriptions, and tap names. Formulae use a package icon, while casks use an application-window icon. Select a result to inspect its available metadata and install it through the same authenticated Homebrew workflow used by the installed-package browser.
 
 HomebrewApp also loads `brew tap-info --installed --json`. The `formula_names` and `cask_tokens` reported by every installed tap are merged into the searchable catalog. Package identity includes both the fully qualified name and its type, so a formula and cask with the same token remain distinct.
 
