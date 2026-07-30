@@ -232,8 +232,8 @@ struct PackageListView: View {
     }
 }
 
-/// Bottom panel for detailed package operation logs.
-private struct PackageLogPanel: View {
+/// Bottom panel for detailed Homebrew operation logs.
+struct PackageLogPanel: View {
     /// Shared package library that owns log state.
     @Bindable var library: PackageLibrary
 
@@ -314,8 +314,8 @@ private struct PackageLogPanel: View {
     }
 }
 
-/// Always-visible bottom dock that opens and summarizes the execution log.
-private struct ConsoleDockBar: View {
+/// Always-visible bottom dock that opens and summarizes Homebrew operation logs.
+struct ConsoleDockBar: View {
     /// Shared package library that owns log state.
     @Bindable var library: PackageLibrary
 

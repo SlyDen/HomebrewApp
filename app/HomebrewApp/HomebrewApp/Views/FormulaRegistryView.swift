@@ -41,10 +41,14 @@ struct FormulaRegistryView: View {
                     FormulaRegistryErrorBar(message: errorMessage, store: store)
                 }
 
-                if library.isLoading || library.errorMessage != nil {
-                    FormulaRegistryOperationBar(library: library)
+                if library.isLogPanelPresented {
+                    PackageLogPanel(library: library)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+
+                ConsoleDockBar(library: library)
             }
+            .animation(.easeInOut(duration: 0.18), value: library.isLogPanelPresented)
         }
         .task {
             await store.load()

@@ -11,6 +11,9 @@ HomebrewApp also loads `brew tap-info --installed --json`. The `formula_names` a
 Tapped packages are installed with their fully qualified names. Formula actions run `brew install --formula user/repository/formula`, while cask actions run `brew install --cask user/repository/cask`. This preserves the selected tap when another source publishes a package with the same short name and lets Homebrew trust only the explicitly selected item.
 
 The primary **Install** button keeps the one-click workflow. To change an install without leaving Discover, open its adjacent menu and choose **Install with options…**. Add flags such as `--HEAD` or `--build-from-source`, review the type-qualified command preview, then follow Homebrew output and the final result. The sheet accepts only install options; package targets, command chaining, redirects, substitutions, and type flags are rejected so the selected formula or cask remains the command target.
+
+Discover uses the same always-visible **Console** dock as the installed-package browser. The dock summarizes live progress, the latest activity, warning and error counts, and retained logs. Expand it to inspect the complete color-coded operation history while an install or refresh is running.
+
 For example, to install the WhatCable app entirely through HomebrewApp:
 
 1. Open **Discover**, choose **Manage Taps**, and add `darrylmorley/whatcable`.
