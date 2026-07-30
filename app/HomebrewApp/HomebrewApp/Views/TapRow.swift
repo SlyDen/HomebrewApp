@@ -6,7 +6,7 @@ struct TapRow: View {
     let isBusy: Bool
     let onRemove: () -> Void
 
-    /// Compact tap metadata and destructive action.
+    /// Compact tap metadata with a destructive removal action.
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
@@ -19,13 +19,6 @@ struct TapRow: View {
             }
 
             Spacer(minLength: 0)
-
-            if tap.isTrusted {
-                Label("Trusted", systemImage: "checkmark.shield")
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.secondary)
-                    .help("Homebrew trusts this tap")
-            }
 
             Button("Remove \(tap.name)", systemImage: "trash", role: .destructive, action: onRemove)
                 .labelStyle(.iconOnly)

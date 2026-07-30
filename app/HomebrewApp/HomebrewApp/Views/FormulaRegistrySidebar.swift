@@ -7,6 +7,7 @@ struct FormulaRegistrySidebar: View {
     @Bindable var library: PackageLibrary
     let isHomebrewProviderEnabled: Bool
     @State private var isTapManagerPresented = false
+    @State private var isTapTrustPanelPresented = false
 
     /// Search result list with loading, failure, and empty states.
     var body: some View {
@@ -66,6 +67,11 @@ struct FormulaRegistrySidebar: View {
                 }
                 .disabled(isHomebrewProviderEnabled == false)
 
+                Button("Manage Tap Trust", systemImage: "checkmark.shield") {
+                    isTapTrustPanelPresented = true
+                }
+                .disabled(isHomebrewProviderEnabled == false)
+
                 Button("Refresh Registry", systemImage: "arrow.clockwise") {
                     Task {
                         await store.load(forceRefresh: true)
@@ -81,6 +87,13 @@ struct FormulaRegistrySidebar: View {
                 library: library,
                 isHomebrewProviderEnabled: isHomebrewProviderEnabled
             )
+        }
+        .sheet(isPresented: $isTapTrustPanelPresented) {
+            TapTrustManagementView(
+                library: library,
+                isHomebrewProviderEnabled: isHomebrewProviderEnabled
+            )
+            .presentationSizing(.form)
         }
     }
 }

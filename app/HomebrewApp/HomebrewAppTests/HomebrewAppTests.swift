@@ -268,6 +268,8 @@ enum RecordedHomebrewOperation: Equatable, Sendable {
     case installedTaps
     case addTap(String)
     case removeTap(String)
+    case trustTap(String)
+    case untrustTap(String)
     case updateHomebrew
     case upgradeAll
     case cleanup
@@ -293,14 +295,14 @@ private enum TestServiceError: LocalizedError {
 
 @MainActor
 final class RecordingHomebrewService: HomebrewServicing {
-    private(set) var recordedOperations: [RecordedHomebrewOperation] = []
-    private(set) var recordedTrustCheckSettings: [Bool] = []
+    var recordedOperations: [RecordedHomebrewOperation] = []
+    var recordedTrustCheckSettings: [Bool] = []
     private let updateError: (any Error)?
     private let upgradeError: (any Error)?
     private let installError: (any Error)?
     private let installOutput: [String]
     private let installedPackagesResult: [InstalledPackageDTO]
-    private var installedTapsResult: [HomebrewTap]
+    var installedTapsResult: [HomebrewTap]
 
     init(
         updateError: (any Error)? = nil,
@@ -394,4 +396,5 @@ final class RecordingHomebrewService: HomebrewServicing {
     func reinstall(packageName: String, force: Bool, disablesTapTrustChecks: Bool) async throws {}
 
     func delete(packageName: String, disablesTapTrustChecks: Bool) async throws {}
+
 }

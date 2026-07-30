@@ -49,6 +49,49 @@ struct PackageLibraryTapTests {
         #expect(service.recordedOperations.isEmpty)
     }
 
+    @Test @MainActor func trustsAndUntrustsWholeTapWhileRefreshingStatus() async throws {
+        let tap = HomebrewTap(name: "darrylmorley/whatcable")
+        let service = RecordingHomebrewService(installedTapsResult: [tap])
+        let library = PackageLibrary(service: service)
+        library.disablesTapTrustChecks = true
+
+        let didTrust = await library.setTapTrust(tap, shouldTrust: true)
+
+        #expect(didTrust)
+        let trustedTap = try #require(library.taps.first)
+        #expect(trustedTap.isTrusted)
+
+        let didUntrust = await library.setTapTrust(trustedTap, shouldTrust: false)
+
+        #expect(didUntrust)
+        #expect(library.taps.first?.isTrusted == false)
+        #expect(
+            service.recordedOperations == [
+                .trustTap("darrylmorley/whatcable"),
+                .installedTaps,
+                .untrustTap("darrylmorley/whatcable"),
+                .installedTaps
+            ]
+        )
+        #expect(service.recordedTrustCheckSettings == [true, true, true, true])
+    }
+
+    @Test @MainActor func doesNotChangeTrustForOfficialTap() async {
+        let tap = HomebrewTap(
+            name: "homebrew/core",
+            isOfficial: true,
+            isTrusted: true
+        )
+        let service = RecordingHomebrewService(installedTapsResult: [tap])
+        let library = PackageLibrary(service: service)
+
+        let didChangeTrust = await library.setTapTrust(tap, shouldTrust: false)
+
+        #expect(didChangeTrust == false)
+        #expect(library.tapErrorMessage == "Official Homebrew taps are always trusted.")
+        #expect(service.recordedOperations.isEmpty)
+    }
+
     @Test @MainActor func installsQualifiedTappedCaskAndRefreshesPackages() async throws {
         let installedCask = InstalledPackageDTO(
             name: "whatcable",

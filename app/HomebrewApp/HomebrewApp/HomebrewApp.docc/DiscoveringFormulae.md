@@ -19,14 +19,30 @@ For example, to install the WhatCable app entirely through HomebrewApp:
 
 ## Manage Homebrew Taps
 
-Choose **Manage Taps** in the Discover toolbar to open the tap manager. From there you can:
+Choose **Manage Taps** in the Discover toolbar to open the repository manager. From there you can:
 
 - Add a tap by entering its canonical `user/repository` name, such as `darrylmorley/whatcable`.
 - Refresh the list of installed taps and their formula and cask counts.
 - Remove a tap after confirming the destructive action.
 - Review command progress and Homebrew errors without leaving the sheet.
 
-Adding a tap runs `brew tap user/repository`; removing one runs `brew untap user/repository`. After either command succeeds, `PackageLibrary` reloads installed taps and `FormulaRegistryStore` immediately rebuilds package search results.
+Adding a tap runs `brew tap user/repository`; removing one runs `brew untap user/repository`.
+
+### Manage Tap Trust
+
+Choose **Manage Tap Trust** to open the dedicated trust panel. It shows official, trusted, and untrusted counts and explains Homebrew 6's explicit trust requirement for third-party taps. Official Homebrew taps are always trusted.
+
+![Tap Trust panel showing the Homebrew 6 warning and official, trusted, and untrusted tap counts.](tap-trust-overview.png)
+
+### Filter Taps by Trust Status
+
+Use **Show** to select **All**, **Official**, **Trusted**, or **Untrusted**. Combine the status selection with **Search installed taps** to narrow the list by canonical tap name. Each row shows its current status and the available **Trust** or **Untrust** action.
+
+![Tap Trust panel showing the status filter and installed tap trust actions.](tap-trust-filtering.png)
+
+Homebrew 6 does not grant whole-tap trust when a repository is added. The trust action runs `brew trust --tap user/repository`, while the untrust action runs `brew untrust --tap user/repository`. After a mutation succeeds, `PackageLibrary` reloads installed taps and `FormulaRegistryStore` immediately rebuilds package search results.
+
+Whole-tap trust covers every current and future formula, cask, and external command in that repository. Prefer a fully qualified install when you only need one formula or cask because Homebrew can trust that item without trusting the entire tap. Removing whole-tap trust does not remove trust entries granted to individual items.
 
 Tap commands inherit the **Disable tap trust checks** preference from Settings. Keep that override disabled unless you understand and trust all third-party packages being loaded. A fully qualified install can trust the selected formula or cask without enabling the broader override.
 
@@ -35,6 +51,7 @@ Tap commands inherit the **Disable tap trust checks** preference from Settings. 
 - ``FormulaRegistryView``
 - ``FormulaRegistryStore``
 - ``TapManagementView``
+- ``TapTrustManagementView``
 - ``HomebrewTap``
 - ``PackageLibrary``
 - ``HomebrewServicing``

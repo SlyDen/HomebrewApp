@@ -20,7 +20,7 @@ Use HomebrewApp to:
 - Run a guided custom install, or choose an allowed install, info, Homebrew update, package upgrade, cleanup, or uninstall operation in Command Runner.
 - Preview validated arguments, follow live output and results, and cancel an active custom command.
 - Add extra install options for a selected Discover result through the **Install with options…** menu.
-- List, add, refresh, and remove Homebrew taps from the Discover toolbar.
+- List, add, refresh, and remove Homebrew taps, and manage whole-tap trust with search and status filters.
 - Inspect package details including homepage links, install dates, identifiers, and installed versions.
 - Run package actions such as upgrade, reinstall, force reinstall, delete, make active, and version-specific delete.
 - Upgrade every outdated, unpinned package at once, with optional cleanup enabled by default.
@@ -51,6 +51,7 @@ Use HomebrewApp to:
 - ``CustomInstallView``
 - ``CommandRunnerView``
 - ``TapManagementView``
+- ``TapTrustManagementView``
 - ``AppSettingsView``
 
 ### Package State

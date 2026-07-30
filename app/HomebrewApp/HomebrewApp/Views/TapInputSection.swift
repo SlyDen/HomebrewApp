@@ -18,7 +18,12 @@ struct TapInputSection: View {
                     .disabled(canAdd == false)
             }
 
-            Text("Enter a GitHub tap name, for example darrylmorley/whatcable.")
+            Text(
+                """
+                Enter a GitHub tap name, for example darrylmorley/whatcable. \
+                Adding a tap does not trust it.
+                """
+            )
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -22,6 +22,8 @@ struct HomebrewTapTests {
 
         #expect(tap.name == "darrylmorley/whatcable")
         #expect(tap.isInstalled)
+        #expect(tap.isOfficial == false)
+        #expect(tap.isTrusted == false)
         #expect(tap.formulaNames == ["darrylmorley/whatcable/whatcable-cli"])
         #expect(tap.caskTokens == ["darrylmorley/whatcable/whatcable"])
         #expect(tap.formulae.first?.kind == .formula)

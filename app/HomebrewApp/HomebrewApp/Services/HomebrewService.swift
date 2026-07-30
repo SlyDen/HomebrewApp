@@ -31,6 +31,22 @@ protocol HomebrewServicing: Sendable {
     ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func removeTap(name: String, disablesTapTrustChecks: Bool) async throws
 
+    /// Trusts every current and future formula, cask, and command in a tap.
+    ///
+    /// - Parameters:
+    ///   - name: Canonical installed tap name.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
+    func trustTap(name: String, disablesTapTrustChecks: Bool) async throws
+
+    /// Stops trusting a tap as a whole.
+    ///
+    /// Individually trusted formulae, casks, and commands are unaffected.
+    ///
+    /// - Parameters:
+    ///   - name: Canonical installed tap name.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
+    func untrustTap(name: String, disablesTapTrustChecks: Bool) async throws
+
     /// Runs one validated command from the app's explicit Homebrew allow-list.
     ///
     /// - Parameters:
@@ -206,6 +222,12 @@ struct MockHomebrewService: HomebrewServicing {
 
     /// No-op sample tap removal.
     func removeTap(name: String, disablesTapTrustChecks: Bool) async throws {}
+
+    /// No-op sample whole-tap trust grant.
+    func trustTap(name: String, disablesTapTrustChecks: Bool) async throws {}
+
+    /// No-op sample whole-tap trust removal.
+    func untrustTap(name: String, disablesTapTrustChecks: Bool) async throws {}
 
     /// Sample execution for one allowed Homebrew command.
     func runCommand(
@@ -641,6 +663,22 @@ extension HomebrewCLIService {
         _ = try await brewJSON(
             arguments: ["untap", name],
             timeout: 10 * 60,
+            disablesTapTrustChecks: disablesTapTrustChecks
+        )
+    }
+
+    /// Runs `brew trust --tap` for an installed non-official tap.
+    func trustTap(name: String, disablesTapTrustChecks: Bool) async throws {
+        _ = try await brewJSON(
+            arguments: ["trust", "--tap", name],
+            disablesTapTrustChecks: disablesTapTrustChecks
+        )
+    }
+
+    /// Runs `brew untrust --tap` for an installed non-official tap.
+    func untrustTap(name: String, disablesTapTrustChecks: Bool) async throws {
+        _ = try await brewJSON(
+            arguments: ["untrust", "--tap", name],
             disablesTapTrustChecks: disablesTapTrustChecks
         )
     }

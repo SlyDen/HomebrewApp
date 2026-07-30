@@ -22,6 +22,10 @@ final class PackageUpgradeTestService: HomebrewServicing {
 
     func removeTap(name: String, disablesTapTrustChecks: Bool) async throws {}
 
+    func trustTap(name: String, disablesTapTrustChecks: Bool) async throws {}
+
+    func untrustTap(name: String, disablesTapTrustChecks: Bool) async throws {}
+
     func runCommand(
         _ command: HomebrewCommand,
         disablesTapTrustChecks: Bool,

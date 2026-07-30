@@ -948,6 +948,63 @@ extension PackageLibrary {
         }
     }
 
+    /// Changes whether Homebrew trusts an installed tap as a whole.
+    ///
+    /// - Parameters:
+    ///   - tap: Installed non-official tap selected by the user.
+    ///   - shouldTrust: Whether every current and future item in the tap should be trusted.
+    /// - Returns: Whether Homebrew changed the trust entry and refreshed tap state.
+    @discardableResult
+    func setTapTrust(_ tap: HomebrewTap, shouldTrust: Bool) async -> Bool {
+        guard tap.isOfficial == false else {
+            tapErrorMessage = String(localized: "Official Homebrew taps are always trusted.")
+            return false
+        }
+        guard tap.isTrusted != shouldTrust else { return true }
+        guard isLoadingTaps == false, isLoading == false else { return false }
+
+        isLoadingTaps = true
+        tapErrorMessage = nil
+        tapOperationMessage = shouldTrust
+            ? String(localized: "Trusting \(tap.name)")
+            : String(localized: "Stopping trust for \(tap.name)")
+        let action = shouldTrust
+            ? String(localized: "Trusting Homebrew tap")
+            : String(localized: "Untrusting Homebrew tap")
+        let command = shouldTrust ? "brew trust --tap \(tap.name)" : "brew untrust --tap \(tap.name)"
+        appendLog(.state, action, detail: "Tap: \(tap.name)")
+        appendLog(.command, "Executing command", detail: command)
+        defer { finishTapOperation() }
+
+        do {
+            if shouldTrust {
+                try await service.trustTap(
+                    name: tap.name,
+                    disablesTapTrustChecks: disablesTapTrustChecks
+                )
+            } else {
+                try await service.untrustTap(
+                    name: tap.name,
+                    disablesTapTrustChecks: disablesTapTrustChecks
+                )
+            }
+            appendLog(
+                .success,
+                shouldTrust ? "Homebrew tap trusted" : "Homebrew tap untrusted",
+                detail: "Refreshing trust status for \(tap.name)."
+            )
+            try await reloadTaps()
+            return true
+        } catch is CancellationError {
+            appendLog(.info, "Tap trust change cancelled", detail: "Tap: \(tap.name)")
+            return false
+        } catch {
+            tapErrorMessage = error.localizedDescription
+            appendLog(.error, "Tap trust change failed", detail: error.localizedDescription)
+            return false
+        }
+    }
+
     /// Replaces tap state and prepares a stable package array for search.
     private func reloadTaps() async throws {
         let incomingTaps = try await service.installedTaps(disablesTapTrustChecks: disablesTapTrustChecks)

@@ -34,6 +34,26 @@ final class HomebrewAppUITests: XCTestCase {
     }
 
     @MainActor
+    func testTapTrustPanelShowsContent() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let discoverTab = app.radioButtons["Discover"]
+        XCTAssertTrue(discoverTab.waitForExistence(timeout: 10))
+        discoverTab.click()
+
+        let manageTapTrustButton = app.buttons["Manage Tap Trust"]
+        XCTAssertTrue(manageTapTrustButton.waitForExistence(timeout: 30))
+        manageTapTrustButton.click()
+
+        XCTAssertTrue(app.staticTexts["Tap Trust"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Overview"].exists)
+        XCTAssertTrue(app.staticTexts["Show"].exists)
+        XCTAssertTrue(app.staticTexts["Installed Taps"].exists)
+        XCTAssertTrue(app.buttons["Close"].exists)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {

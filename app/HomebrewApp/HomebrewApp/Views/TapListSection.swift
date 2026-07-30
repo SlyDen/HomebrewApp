@@ -25,9 +25,11 @@ struct TapListSection: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(taps) { tap in
-                    TapRow(tap: tap, isBusy: isLoading) {
-                        onRemove(tap)
-                    }
+                    TapRow(
+                        tap: tap,
+                        isBusy: isLoading,
+                        onRemove: { onRemove(tap) }
+                    )
                 }
             }
         }
