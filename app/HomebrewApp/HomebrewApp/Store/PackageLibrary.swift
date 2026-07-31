@@ -302,12 +302,35 @@ final class PackageLibrary {
             repairSelection()
             appendLog(.success, "Package list refreshed", detail: "Cache and visible package list are up to date.")
         } catch {
-            errorMessage = error.localizedDescription
-            appendLog(.error, "Refresh failed", detail: error.localizedDescription)
+            if Self.isCancellation(error) {
+                appendLog(.info, "Package refresh cancelled")
+            } else {
+                errorMessage = error.localizedDescription
+                appendLog(.error, "Refresh failed", detail: error.localizedDescription)
+            }
         }
 
         isLoading = false
         appendLog(.state, "Idle", detail: "No package operation is currently running.")
+    }
+
+    /// Recognizes native and Foundation-bridged cancellation errors.
+    ///
+    /// Errors crossing a continuation or Foundation boundary can arrive as an
+    /// `NSError` with the same domain and code as `CancellationError`, which no
+    /// longer succeeds in an `is CancellationError` check.
+    private static func isCancellation(_ error: any Error) -> Bool {
+        if error is CancellationError || Task.isCancelled {
+            return true
+        }
+
+        let cocoaError = error as NSError
+        let swiftCancellation = CancellationError() as NSError
+        let isSwiftCancellation = cocoaError.domain == swiftCancellation.domain
+            && cocoaError.code == swiftCancellation.code
+        let isURLCancellation = cocoaError.domain == NSURLErrorDomain
+            && cocoaError.code == NSURLErrorCancelled
+        return isSwiftCancellation || isURLCancellation
     }
 }
 
