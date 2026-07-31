@@ -60,7 +60,15 @@ Homebrew must be installed in `/opt/homebrew`, `/usr/local`, or another director
 2. Open `app/HomebrewApp/HomebrewApp.xcodeproj` in Xcode 27 or later.
 3. Select the **HomebrewApp** scheme and run it on **My Mac**.
 
-To build from the command line:
+To update `main`, create a Release build, install it in `/Users/sden/Applications`, and open it, run the installation script from the repository root:
+
+```sh
+./build-and-install.sh
+```
+
+The script uses a fast-forward-only update from `origin/main`, so it stops instead of rewriting local history. If HomebrewApp is running, it asks before closing and replacing it. The previous app is restored automatically if installation fails. The installed build is unsigned and intended for local use on this Mac.
+
+To build from the command line without installing the app:
 
 ```sh
 xcodebuild build \

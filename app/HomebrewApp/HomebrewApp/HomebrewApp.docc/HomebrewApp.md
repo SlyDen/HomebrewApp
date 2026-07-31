@@ -34,6 +34,7 @@ Use HomebrewApp to:
 
 ### App Experience
 
+- <doc:BuildingAndInstalling>
 - <doc:BrowsingPackages>
 - <doc:DiscoveringFormulae>
 - <doc:CustomInstallingPackages>
