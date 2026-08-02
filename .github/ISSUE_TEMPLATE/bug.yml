@@ -1,0 +1,103 @@
+name: Bug report
+description: Report reproducible behavior that appears to be incorrect.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve HomebrewApp. Search existing issues first.
+        Do not disclose vulnerabilities or sensitive data here; follow the
+        [Security Policy](https://github.com/SlyDen/HomebrewApp/blob/main/SECURITY.md) instead.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checks
+      options:
+        - label: I searched the existing issues and did not find a duplicate.
+          required: true
+        - label: I removed passwords, tokens, usernames, personal paths, and other sensitive information.
+          required: true
+        - label: I agree to follow the [Code of Conduct](https://github.com/SlyDen/HomebrewApp/blob/main/CODE_OF_CONDUCT.md).
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Select the part of HomebrewApp most closely related to the bug.
+      options:
+        - Installed packages
+        - Discover and install
+        - Custom Install or Command Runner
+        - Tap management or tap trust
+        - Package maintenance
+        - Settings or export
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the incorrect behavior clearly and concisely.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open...
+        2. Select...
+        3. Run...
+        4. Observe...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Explain what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Provide every version you can determine.
+      value: |
+        - HomebrewApp version or commit:
+        - macOS version:
+        - Homebrew version:
+        - Xcode version, if building from source:
+        - Mac architecture:
+    validations:
+      required: true
+
+  - type: textarea
+    id: homebrew_result
+    attributes:
+      label: Equivalent Homebrew result
+      description: If applicable, explain whether the equivalent command succeeds in Terminal. Remove sensitive data.
+      placeholder: The equivalent brew command and its result, or "Not applicable."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste sanitized logs. This field is formatted as shell output; use the app's exact error text when possible.
+      render: shell
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional context
+      description: Add package names, tap details, links, or other relevant context. Drag screenshots into this field.

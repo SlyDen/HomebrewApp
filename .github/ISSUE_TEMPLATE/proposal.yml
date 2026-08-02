@@ -1,0 +1,72 @@
+name: Feature proposal
+description: Propose a focused user-facing improvement to HomebrewApp.
+title: "[Proposal]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for a user-facing capability or workflow improvement.
+        Use the RFC form for architectural, cross-cutting, or compatibility-sensitive changes.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checks
+      options:
+        - label: I searched existing issues and pull requests for this proposal.
+          required: true
+        - label: I agree to follow the [Code of Conduct](https://github.com/SlyDen/HomebrewApp/blob/main/CODE_OF_CONDUCT.md).
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: Describe the user need. Focus on the problem before the implementation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed experience
+      description: Explain how the user would discover and use the improvement.
+    validations:
+      required: true
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples or mockups
+      description: Add sample workflows, commands, screenshots, or mockups when useful.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Explain existing workarounds and other approaches you considered.
+    validations:
+      required: true
+
+  - type: textarea
+    id: homebrew_semantics
+    attributes:
+      label: Homebrew and security considerations
+      description: Note package types, taps, command arguments, administrator access, trust, or logging implications.
+      placeholder: Describe the implications, or "None identified."
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Suggested scope
+      description: Separate the smallest useful change from optional follow-up work.
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional context
+      description: Link relevant Homebrew documentation, related issues, or prototypes.

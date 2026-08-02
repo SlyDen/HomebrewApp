@@ -1,0 +1,103 @@
+name: Request for comments
+description: Discuss a detailed architectural or cross-cutting design before implementation.
+title: "[RFC]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        RFCs are for substantial designs that affect architecture, security boundaries,
+        compatibility, dependencies, data flow, or several features. The goal is discussion,
+        not approval of an already-finished implementation.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checks
+      options:
+        - label: I searched existing issues, pull requests, and RFCs for related work.
+          required: true
+        - label: I agree to follow the [Code of Conduct](https://github.com/SlyDen/HomebrewApp/blob/main/CODE_OF_CONDUCT.md).
+          required: true
+
+  - type: dropdown
+    id: status
+    attributes:
+      label: Design maturity
+      options:
+        - Early idea seeking direction
+        - Draft design seeking detailed feedback
+        - Detailed design seeking implementation agreement
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Summarize the design and its intended outcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation and goals
+      description: Explain the problem, goals, and explicit non-goals.
+      placeholder: |
+        Goals:
+        -
+
+        Non-goals:
+        -
+    validations:
+      required: true
+
+  - type: textarea
+    id: design
+    attributes:
+      label: Detailed design
+      description: Cover components, ownership, state, data flow, concurrency, failure handling, and UI behavior as applicable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and migration
+      description: Discuss macOS and Xcode requirements, existing users, stored data, Homebrew versions, and rollout or rollback.
+      placeholder: Describe the impact, or "No compatibility or migration impact identified."
+    validations:
+      required: true
+
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and privacy
+      description: Analyze command execution, argument validation, credentials, administrator access, tap trust, logging, and private data.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Compare the design with credible alternatives and the current behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation and validation plan
+      description: Propose milestones, tests, documentation, and visual verification.
+    validations:
+      required: true
+
+  - type: textarea
+    id: unresolved
+    attributes:
+      label: Unresolved questions
+      description: List decisions that still need maintainer or contributor input.
+      placeholder: List open questions, or "None."
+    validations:
+      required: true
