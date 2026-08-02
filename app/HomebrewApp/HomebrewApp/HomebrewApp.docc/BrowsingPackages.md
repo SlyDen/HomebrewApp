@@ -6,13 +6,13 @@ Find installed Homebrew formulae and casks quickly.
 
 The package browser opens as a two-column SwiftUI split view. The sidebar lists installed packages, while the detail column keeps the selected package visible for inspection and actions.
 
-![Package browser with Upgrade All, cached Homebrew packages, selected package details, and console status.](package-browser.png)
+![Package browser with an untrusted tap package selected and its Trust Tap action visible.](package-browser.png)
 
 `PackageListView` shows cached packages immediately when SwiftData has a previous refresh available. If the cache is empty and the Homebrew provider is enabled, `PackageLibrary` starts a live refresh with `brew info --json=v2 --installed`.
 
 The main window opens at a comfortable ideal size, supports a smaller tested minimum size, and remains freely resizable above that minimum. Long command-progress messages truncate in the console dock instead of increasing the window's minimum width.
 
-![Filter menu showing package type and multiple-version choices.](package-filter.png)
+![Installed package browser with the untrusted-tap filter active and warning badges on matching packages.](package-filter.png)
 
 The browser supports:
 
@@ -21,10 +21,15 @@ The browser supports:
 - Filtering by formula or cask.
 - A multiple-versions filter for packages that need cleanup or version review.
 - Latest-upgrade filters for successfully upgraded packages and package errors.
+- A **From Untrusted Taps** filter for packages contributed by taps that have not received whole-tap trust.
 - Selection repair when filters or refreshes change the visible package list.
 - Provider-aware empty states when Homebrew is disabled.
 
 Bulk-upgrade results remain attached to their package rows for the current app session. Successful packages show a green status, while failures show a red status and preserve Homebrew's package-specific message. If stdout and stderr arrive close together, an error that names a package is assigned to that package instead of whichever package most recently reported progress.
+
+Packages contributed by an untrusted tap show an orange warning badge with the tap name in its help text. Select one to review its normal package details and choose **Trust Tap…** in Actions when you intend to trust the entire source. The confirmation explains that whole-tap trust applies to every current and future formula, cask, and external command in that tap.
+
+The Tap Trust panel provides the reverse path into this browser. Expand a tap's package list and choose the arrow-labeled name of an installed formula or cask to close the panel, switch to **Installed**, and select that package's detail view. Package names that are available from a tap but are not installed remain informational text.
 
 ## Data Flow
 

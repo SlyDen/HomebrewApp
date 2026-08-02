@@ -10,7 +10,7 @@ Manage installed Homebrew packages from a native SwiftUI app.
 
 HomebrewApp is a macOS package browser for Homebrew installations. It loads cached package data from SwiftData for quick startup, refreshes live package information through the Homebrew command-line tool, and exposes package maintenance actions from a split-view interface.
 
-![HomebrewApp package browser showing Upgrade All, installed packages, package details, and the console dock.](package-browser.png)
+![HomebrewApp package browser showing an installed package from an untrusted tap, its Trust Tap action, and the console dock.](package-browser.png)
 
 Use HomebrewApp to:
 
@@ -20,8 +20,10 @@ Use HomebrewApp to:
 - Run a guided custom install, or choose an allowed install, info, Homebrew update, package upgrade, cleanup, or uninstall operation in Command Runner.
 - Preview validated arguments, follow live output and results, and cancel an active custom command.
 - Add extra install options for a selected Discover result through the **Install with options…** menu.
-- List, add, refresh, and remove Homebrew taps, and manage whole-tap trust with search and status filters.
+- List, add, refresh, and remove Homebrew taps, and manage whole-tap trust with search, status filters, and expandable formula and cask lists.
+- Follow an installed package link from Tap Trust directly to its package details.
 - Inspect package details including homepage links, install dates, identifiers, and installed versions.
+- Mark and filter installed packages contributed by untrusted taps, then trust the tap from the selected package's actions.
 - Run package actions such as upgrade, reinstall, force reinstall, delete, make active, and version-specific delete.
 - Upgrade every outdated, unpinned package at once, with optional cleanup enabled by default.
 - Review per-package success and failure badges from the latest upgrade, then filter the package list by result.
@@ -72,7 +74,6 @@ Use HomebrewApp to:
 - ``HomebrewInstallCommand``
 - ``HomebrewServiceFactory``
 - ``HomebrewCLIService``
-- ``HomebrewInstallCommand``
 - ``MockHomebrewService``
 - ``BrewPackage``
 - ``BrewVersion``

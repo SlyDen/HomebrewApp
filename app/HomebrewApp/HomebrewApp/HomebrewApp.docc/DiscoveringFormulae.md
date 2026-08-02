@@ -39,13 +39,19 @@ Choose **Manage Tap Trust** to open the dedicated trust panel. It shows official
 
 ### Filter Taps by Trust Status
 
-Use **Show** to select **All**, **Official**, **Trusted**, or **Untrusted**. Combine the status selection with **Search installed taps** to narrow the list by canonical tap name. Each row shows its current status and the available **Trust** or **Untrust** action.
+Use **Show** to select **All**, **Official**, **Trusted**, or **Untrusted**. Combine the status selection with **Search taps and packages** to narrow the list by canonical tap name or by a formula or cask name. Each row shows its current status, a clearly labeled **Show packages** control that reveals formula and cask names, and the available **Trust** or **Untrust** action.
 
-![Tap Trust panel showing the status filter and installed tap trust actions.](tap-trust-filtering.png)
+Installed package names in the expanded formula and cask lists include a navigation arrow. Choose one to close Tap Trust, switch to **Installed**, and select that package's information and actions. Names that are available from the tap but are not installed remain visible as plain text.
+
+![Tap Trust panel filtered to untrusted taps with an installed package navigation link expanded.](tap-trust-filtering.png)
 
 Homebrew 6 does not grant whole-tap trust when a repository is added. The trust action runs `brew trust --tap user/repository`, while the untrust action runs `brew untrust --tap user/repository`. After a mutation succeeds, `PackageLibrary` reloads installed taps and `FormulaRegistryStore` immediately rebuilds package search results.
 
 Whole-tap trust covers every current and future formula, cask, and external command in that repository. Prefer a fully qualified install when you only need one formula or cask because Homebrew can trust that item without trusting the entire tap. Removing whole-tap trust does not remove trust entries granted to individual items.
+
+### Review Untrusted Packages in Installed
+
+Installed packages contributed by untrusted taps show an orange shield warning. Its help text identifies the contributing tap. Open **Filters** and enable **From Untrusted Taps** to show only those packages; clearing filters restores the complete Installed list. Select a marked package and choose **Trust Tap…** in its Actions section to review the whole-tap warning and trust that source directly.
 
 Tap commands inherit the **Disable tap trust checks** preference from Settings. Keep that override disabled unless you understand and trust all third-party packages being loaded. A fully qualified install can trust the selected formula or cask without enabling the broader override.
 

@@ -193,7 +193,12 @@ enum PackageVersionAction: String, CaseIterable, Identifiable, Sendable {
 /// to SwiftUI.
 struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
     /// Stable Homebrew-specific identity for navigation, diffing, and persistence.
-    nonisolated var id: String { "homebrew:\(kind.rawValue):\(name)" }
+    nonisolated var id: String { Self.identifier(name: name, kind: kind) }
+
+    /// Builds the stable identity used by package rows and tap-trust lookups.
+    nonisolated static func identifier(name: String, kind: ManagedPackageKind) -> String {
+        "homebrew:\(kind.rawValue):\(name)"
+    }
 
     /// Package token or formula name, for example `git` or `visual-studio-code`.
     let name: String

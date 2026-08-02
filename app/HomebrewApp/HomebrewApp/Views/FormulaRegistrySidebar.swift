@@ -6,6 +6,7 @@ struct FormulaRegistrySidebar: View {
     @Bindable var store: FormulaRegistryStore
     @Bindable var library: PackageLibrary
     let isHomebrewProviderEnabled: Bool
+    let onShowInstalledPackage: (String, ManagedPackageKind) -> Bool
     @State private var isTapManagerPresented = false
     @State private var isTapTrustPanelPresented = false
 
@@ -91,9 +92,10 @@ struct FormulaRegistrySidebar: View {
         .sheet(isPresented: $isTapTrustPanelPresented) {
             TapTrustManagementView(
                 library: library,
-                isHomebrewProviderEnabled: isHomebrewProviderEnabled
+                isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                onShowInstalledPackage: onShowInstalledPackage
             )
-            .presentationSizing(.form)
+            .presentationSizing(.fitted)
         }
     }
 }

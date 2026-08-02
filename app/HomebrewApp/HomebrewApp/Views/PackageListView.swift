@@ -40,6 +40,7 @@ struct PackageListView: View {
                     PackageFilterMenu(
                         selectedKind: $library.selectedKind,
                         showsOnlyMultipleVersions: $library.showsOnlyMultipleVersions,
+                        showsOnlyPackagesFromUntrustedTaps: $library.showsOnlyPackagesFromUntrustedTaps,
                         selectedUpgradeStatus: $library.selectedUpgradeStatus,
                         activeFilterCount: library.activeFilterCount,
                         clearFilters: library.clearPackageFilters
@@ -54,7 +55,11 @@ struct PackageListView: View {
 
                 List(displayedPackages, selection: $library.selectedPackageID) { package in
                     let upgradeResult = library.upgradeResults[package.id]
-                    PackageRow(package: package, upgradeResult: upgradeResult)
+                    PackageRow(
+                        package: package,
+                        upgradeResult: upgradeResult,
+                        untrustedTapNames: library.untrustedTapNames(for: package)
+                    )
                         .tag(package.id)
                         .listRowBackground(
                             PackageUpgradeRowBackground(
@@ -170,6 +175,10 @@ struct PackageListView: View {
             if needsMetadataRefresh && isHomebrewProviderEnabled {
                 await library.refresh(from: modelContext)
             }
+
+            if isHomebrewProviderEnabled && library.taps.isEmpty {
+                await library.refreshTaps()
+            }
         }
         .onChange(of: library.searchText) { _, _ in
             library.repairSelection()
@@ -178,6 +187,9 @@ struct PackageListView: View {
             library.repairSelection()
         }
         .onChange(of: library.showsOnlyMultipleVersions) { _, _ in
+            library.repairSelection()
+        }
+        .onChange(of: library.showsOnlyPackagesFromUntrustedTaps) { _, _ in
             library.repairSelection()
         }
         .onChange(of: library.selectedUpgradeStatus) { _, _ in

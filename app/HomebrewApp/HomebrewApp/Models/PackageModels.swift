@@ -45,6 +45,7 @@ final class BrewPackage {
     ///   - packageSummary: Human-readable package description.
     ///   - homepage: Optional package homepage.
     ///   - installedOn: Earliest known install date.
+    ///   - installedSize: Optional logical byte count for the installed package directory.
     ///   - lastSeenAt: Refresh timestamp for cache bookkeeping.
     ///   - versions: Installed version records owned by this package.
     init(

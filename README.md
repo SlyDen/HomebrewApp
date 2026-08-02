@@ -2,7 +2,7 @@
 
 HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintaining Homebrew formulae and casks.
 
-![HomebrewApp package browser showing installed packages, package actions, and the console dock.](app/HomebrewApp/HomebrewApp/HomebrewApp.docc/package-browser.png)
+![HomebrewApp package browser showing an installed package from an untrusted tap, its Trust Tap action, and the console dock.](app/HomebrewApp/HomebrewApp/HomebrewApp.docc/package-browser.png)
 
 ## Features
 
@@ -10,9 +10,10 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 
 - Load cached package information immediately, then refresh it from Homebrew.
 - Search formulae and casks by name or description.
-- Filter by package type, multiple installed versions, or the latest upgrade result.
+- Filter by package type, multiple installed versions, the latest upgrade result, or packages from untrusted taps.
 - Sort by name, installed size, or update date.
 - Inspect summaries, homepage links, installation dates, identifiers, and installed versions.
+- Identify packages from untrusted taps by their warning badge, then trust the contributing tap from the package detail view.
 
 ### Discover and install packages
 
@@ -22,6 +23,7 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 - Keep the one-click install action, or choose **Install with options…** beside it to add validated flags and review the command first.
 - Preserve fully qualified names for third-party tap packages to avoid selecting an identically named package from another source.
 - Add, refresh, and remove Homebrew taps without leaving the app.
+- Review official, trusted, and untrusted taps in a dedicated trust panel, expand each tap to see its formulae and casks, and jump from an installed package name to its package details.
 
 ### Run custom installs
 
@@ -86,7 +88,7 @@ Some cask operations need administrator access. HomebrewApp creates a temporary 
 
 Custom command parameters are tokenized without shell evaluation. Every extra value must be an option, option values use `--option=value`, and package type comes from the separate Formula/Cask control. The command runner exposes only its native allow-list, keeps at most one package target, and prevents command chaining or redirection.
 
-The **Disable tap trust checks** setting is off by default. Prefer fully qualified package names and enable the broader override only when you understand and trust the affected third-party taps.
+The **Disable tap trust checks** setting is off by default. The Tap Trust panel can trust or untrust a specific tap, while warning badges, the **From Untrusted Taps** filter, and the package-level **Trust Tap…** action help review installed packages before granting whole-tap trust. Prefer fully qualified package names and enable the broader override only when you understand and trust the affected third-party taps.
 
 ## Documentation
 

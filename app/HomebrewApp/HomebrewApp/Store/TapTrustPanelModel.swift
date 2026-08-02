@@ -7,7 +7,7 @@ import Observation
 final class TapTrustPanelModel {
     private var taps: [HomebrewTap] = []
 
-    /// Search text matched against canonical tap names.
+    /// Search text matched against canonical tap names and package names.
     var searchText = "" {
         didSet { recomputeVisibleTaps() }
     }
@@ -48,8 +48,12 @@ final class TapTrustPanelModel {
     /// Rebuilds visible rows only when the snapshot, filter, or query changes.
     private func recomputeVisibleTaps() {
         visibleTaps = taps.filter { tap in
-            filter.includes(tap)
-                && (searchText.isEmpty || tap.name.localizedStandardContains(searchText))
+            let matchesSearch = searchText.isEmpty
+                || tap.name.localizedStandardContains(searchText)
+                || tap.formulaNames.contains { $0.localizedStandardContains(searchText) }
+                || tap.caskTokens.contains { $0.localizedStandardContains(searchText) }
+            return filter.includes(tap)
+                && matchesSearch
         }
     }
 }

@@ -59,6 +59,11 @@ nonisolated struct HomebrewTap: Decodable, Equatable, Identifiable, Sendable {
         formulaNames.count + caskTokens.count
     }
 
+    /// Returns the package token from a tap-qualified Homebrew name.
+    static func shortPackageName(from fullName: String) -> String {
+        fullName.split(separator: "/").last.map(String.init) ?? fullName
+    }
+
     /// Normalizes and validates a tap name entered as `user/repository`.
     static func normalizedName(_ input: String) -> String? {
         let trimmedName = input.trimmingCharacters(in: .whitespacesAndNewlines)

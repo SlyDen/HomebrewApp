@@ -5,6 +5,7 @@ struct TapTrustManagementView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var library: PackageLibrary
     let isHomebrewProviderEnabled: Bool
+    let onShowInstalledPackage: (String, ManagedPackageKind) -> Bool
     @State private var model = TapTrustPanelModel()
     @State private var pendingTrustChange: HomebrewTap?
     @State private var isTrustConfirmationPresented = false
@@ -28,11 +29,13 @@ struct TapTrustManagementView: View {
                     totalTapCount: model.totalCount,
                     isHomebrewProviderEnabled: isHomebrewProviderEnabled,
                     isLoading: library.isLoadingTaps,
-                    onTrustChange: requestTrustChange
+                    installedPackageIDs: Set(library.packages.map(\.id)),
+                    onTrustChange: requestTrustChange,
+                    onShowInstalledPackage: showInstalledPackage
                 )
             }
             .navigationTitle("Tap Trust")
-            .searchable(text: $model.searchText, prompt: "Search installed taps")
+            .searchable(text: $model.searchText, prompt: "Search taps and packages")
             .safeAreaInset(edge: .bottom) {
                 if library.isLoadingTaps || library.tapErrorMessage != nil {
                     TapStatusBar(
@@ -60,6 +63,7 @@ struct TapTrustManagementView: View {
                 }
             }
         }
+        .frame(minWidth: 760, idealWidth: 900, minHeight: 600, idealHeight: 720)
         .task {
             model.replaceTaps(library.taps)
             guard isHomebrewProviderEnabled else { return }
@@ -103,6 +107,13 @@ struct TapTrustManagementView: View {
     private func requestTrustChange(_ tap: HomebrewTap) {
         pendingTrustChange = tap
         isTrustConfirmationPresented = true
+    }
+
+    /// Closes the panel after the root view accepts an installed-package selection.
+    private func showInstalledPackage(named name: String, kind: ManagedPackageKind) {
+        if onShowInstalledPackage(name, kind) {
+            dismiss()
+        }
     }
 
     /// Refreshes installed tap status and updates the panel snapshot.

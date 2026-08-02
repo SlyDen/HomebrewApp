@@ -6,7 +6,9 @@ struct TapTrustListSection: View {
     let totalTapCount: Int
     let isHomebrewProviderEnabled: Bool
     let isLoading: Bool
+    let installedPackageIDs: Set<InstalledPackageDTO.ID>
     let onTrustChange: (HomebrewTap) -> Void
+    let onShowInstalledPackage: (String, ManagedPackageKind) -> Void
 
     /// Stable rows for taps matching the panel's status and search filters.
     var body: some View {
@@ -32,7 +34,9 @@ struct TapTrustListSection: View {
                     TapTrustRow(
                         tap: tap,
                         isBusy: isLoading,
-                        onTrustChange: { onTrustChange(tap) }
+                        installedPackageIDs: installedPackageIDs,
+                        onTrustChange: { onTrustChange(tap) },
+                        onShowInstalledPackage: onShowInstalledPackage
                     )
                 }
             }

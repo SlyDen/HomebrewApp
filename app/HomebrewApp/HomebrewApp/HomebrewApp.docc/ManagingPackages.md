@@ -10,11 +10,11 @@ The Discover catalog also delegates new installations to `PackageLibrary`. Formu
 
 ## Custom Install and Command Runner
 
-Choose **Custom Install** in the sidebar to install a formula or cask by name with optional Homebrew install flags. Choose **Command Runner** for the same install-focused workflow with an expanded output view. Both screens preview the command before it runs, stream progress to the console, support cancellation, and refresh installed packages after completion.
+Choose **Custom Install** in the sidebar to install a formula or cask by name with optional Homebrew install flags. Choose **Command Runner** to select an approved install, package-info, Homebrew-update, package-upgrade, cleanup, or uninstall operation with an expanded output view. Both screens preview the command before it runs, stream progress to the console, support cancellation, and refresh installed packages after commands that can change the inventory.
 
-The Command Runner intentionally supports only `brew install`; it is not a shell or a general command executor. Extra parameters are parsed as individual Homebrew options. Values must be attached with `--option=value`, and package names, `--formula` or `--cask`, command separators, redirections, substitutions, and control characters are rejected. When the package type is known, HomebrewApp supplies the appropriate `--formula` or `--cask` argument itself.
+The Command Runner intentionally exposes only its native operation allow-list; it is not a shell or a general command executor. Extra parameters are parsed as individual Homebrew options. Values must be attached with `--option=value`, and additional package names, reserved type flags, command separators, redirections, substitutions, and control characters are rejected. When the package type is known, HomebrewApp supplies the appropriate `--formula` or `--cask` argument itself.
 
-![Package detail screen with package actions, installed versions, and metadata.](package-browser.png)
+![Package detail screen with maintenance actions and a Trust Tap action for an untrusted source.](package-browser.png)
 
 Package-level actions include:
 
@@ -22,6 +22,7 @@ Package-level actions include:
 - Reinstall
 - Force Reinstall
 - Delete
+- Trust Tap, when the package comes from an untrusted tap
 
 The Packages menu and package-list toolbar also provide **Upgrade All Packages**. The workflow always runs `brew update` first so Homebrew and formula metadata are current. Only after that mandatory step succeeds does the app run `brew upgrade --no-ask` with no package arguments, upgrading every outdated, unpinned formula and cask. When the cleanup preference is enabled, the app follows a successful upgrade with `brew cleanup` before refreshing the package list.
 

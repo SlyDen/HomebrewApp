@@ -7,6 +7,9 @@ struct PackageRow: View {
     /// Result of the latest upgrade attempt for this package, when available.
     let upgradeResult: PackageUpgradeResult?
 
+    /// Untrusted taps that currently contribute this package.
+    let untrustedTapNames: [String]
+
     /// Package category, summary, size, update date, and installed version count.
     var body: some View {
         HStack(alignment: .top) {
@@ -53,6 +56,10 @@ struct PackageRow: View {
             }
 
             Spacer(minLength: 0)
+
+            if untrustedTapNames.isEmpty == false {
+                PackageTrustWarning(tapNames: untrustedTapNames)
+            }
 
             if let upgradeResult {
                 PackageUpgradeStatusBadge(result: upgradeResult)

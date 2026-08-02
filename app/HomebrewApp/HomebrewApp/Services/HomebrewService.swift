@@ -10,6 +10,8 @@ import Foundation
 /// and feed `InstalledPackageDTO` snapshots into `PackageLibrary`.
 protocol HomebrewServicing: Sendable {
     /// Returns the packages currently installed by the backing package manager.
+    ///
+    /// - Parameter disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func installedPackages(disablesTapTrustChecks: Bool) async throws -> [InstalledPackageDTO]
 
     /// Returns installed taps and the fully qualified package names they publish.
@@ -60,6 +62,8 @@ protocol HomebrewServicing: Sendable {
     ) async throws
 
     /// Fetches the newest Homebrew and formula metadata before package upgrades.
+    ///
+    /// - Parameter disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func updateHomebrew(disablesTapTrustChecks: Bool) async throws
 
     /// Upgrades all outdated, unpinned packages.
@@ -70,6 +74,8 @@ protocol HomebrewServicing: Sendable {
     func upgradeAll(disablesTapTrustChecks: Bool, progress: HomebrewProgressHandler?) async throws
 
     /// Removes outdated package versions and stale Homebrew cache files.
+    ///
+    /// - Parameter disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func cleanup(disablesTapTrustChecks: Bool) async throws
 
     /// Deletes a specific package version.
@@ -77,6 +83,7 @@ protocol HomebrewServicing: Sendable {
     /// - Parameters:
     ///   - packageName: Package name or token.
     ///   - version: Version selected by the user.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func deleteVersion(packageName: String, version: String, disablesTapTrustChecks: Bool) async throws
 
     /// Makes a specific version active where the package manager supports it.
@@ -84,6 +91,7 @@ protocol HomebrewServicing: Sendable {
     /// - Parameters:
     ///   - packageName: Package name or token.
     ///   - version: Version selected by the user.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func makeVersionActive(packageName: String, version: String, disablesTapTrustChecks: Bool) async throws
 
     /// Upgrades a package.
@@ -91,6 +99,7 @@ protocol HomebrewServicing: Sendable {
     /// - Parameters:
     ///   - packageName: Package name or token.
     ///   - version: Optional selected version context.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws
 
     /// Reinstalls a package.
@@ -98,11 +107,14 @@ protocol HomebrewServicing: Sendable {
     /// - Parameters:
     ///   - packageName: Package name or token.
     ///   - force: Whether the package manager should overwrite existing artifacts.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func reinstall(packageName: String, force: Bool, disablesTapTrustChecks: Bool) async throws
 
     /// Deletes a whole package from the system.
     ///
-    /// - Parameter packageName: Package name or token.
+    /// - Parameters:
+    ///   - packageName: Package name or token.
+    ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
     func delete(packageName: String, disablesTapTrustChecks: Bool) async throws
 }
 

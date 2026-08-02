@@ -50,6 +50,11 @@ final class PackageLibrary {
         didSet { recomputeFilteredPackages() }
     }
 
+    /// Whether the list should only show packages contributed by untrusted taps.
+    var showsOnlyPackagesFromUntrustedTaps = false {
+        didSet { recomputeFilteredPackages() }
+    }
+
     /// Optional result filter for the latest package upgrade operation.
     var selectedUpgradeStatus: PackageUpgradeStatus? {
         didSet { recomputeFilteredPackages() }
@@ -94,7 +99,12 @@ final class PackageLibrary {
     var exportData: Data?
 
     /// Installed Homebrew taps available to the package catalog.
-    private(set) var taps: [HomebrewTap] = []
+    private(set) var taps: [HomebrewTap] = [] {
+        didSet { rebuildUntrustedPackageIndex() }
+    }
+
+    /// Tap names for installed-package identities contributed by untrusted taps.
+    private(set) var untrustedTapNamesByPackageID: [InstalledPackageDTO.ID: [String]] = [:]
 
     /// Searchable formulae and casks contributed by installed taps.
     private(set) var tappedCatalogItems: [FormulaRegistryFormula] = []
@@ -139,6 +149,7 @@ final class PackageLibrary {
     var activeFilterCount: Int {
         (selectedKind == nil ? 0 : 1)
             + (showsOnlyMultipleVersions ? 1 : 0)
+            + (showsOnlyPackagesFromUntrustedTaps ? 1 : 0)
             + (selectedUpgradeStatus == nil ? 0 : 1)
     }
 
@@ -146,8 +157,20 @@ final class PackageLibrary {
     func clearPackageFilters() {
         selectedKind = nil
         showsOnlyMultipleVersions = false
+        showsOnlyPackagesFromUntrustedTaps = false
         selectedUpgradeStatus = nil
         repairSelection()
+    }
+
+    /// Returns untrusted taps that contribute the installed package.
+    func untrustedTapNames(for package: InstalledPackageDTO) -> [String] {
+        untrustedTapNamesByPackageID[package.id] ?? []
+    }
+
+    /// Returns untrusted installed taps that contribute the package.
+    func untrustedTaps(for package: InstalledPackageDTO) -> [HomebrewTap] {
+        let tapNames = Set(untrustedTapNames(for: package))
+        return taps.filter { tapNames.contains($0.name) }
     }
 
     /// Returns whether Homebrew currently reports the named package as installed.
@@ -159,6 +182,27 @@ final class PackageLibrary {
         packages.contains { package in
             package.kind == kind && package.name == name
         }
+    }
+
+    /// Selects an installed package, removing active filters only when they hide it.
+    ///
+    /// - Parameters:
+    ///   - name: Exact installed formula name or cask token.
+    ///   - kind: Package kind that disambiguates formulae and casks with the same name.
+    /// - Returns: Whether an installed package matched and is ready to reveal.
+    @discardableResult
+    func selectInstalledPackage(named name: String, kind: ManagedPackageKind) -> Bool {
+        guard let package = packages.first(where: { candidate in
+            candidate.kind == kind && candidate.name == name
+        }) else { return false }
+
+        if filteredPackages.contains(where: { $0.id == package.id }) == false {
+            searchText = ""
+            clearPackageFilters()
+        }
+
+        selectedPackageID = package.id
+        return true
     }
 
     /// Installs a package selected from the Homebrew catalog and refreshes the
@@ -651,14 +695,48 @@ extension PackageLibrary {
         let matchingPackages = packages.filter { package in
             let matchesKind = selectedKind == nil || package.kind == selectedKind
             let matchesVersionCount = showsOnlyMultipleVersions == false || package.installedVersions.count > 1
+            let matchesTapTrust = showsOnlyPackagesFromUntrustedTaps == false
+                || untrustedTapNamesByPackageID[package.id]?.isEmpty == false
             let matchesUpgradeStatus = selectedUpgradeStatus == nil
                 || upgradeResults[package.id]?.status == selectedUpgradeStatus
             let matchesSearch = searchText.isEmpty
                 || package.name.localizedStandardContains(searchText)
                 || package.summary.localizedStandardContains(searchText)
-            return matchesKind && matchesVersionCount && matchesUpgradeStatus && matchesSearch
+            return matchesKind
+                && matchesVersionCount
+                && matchesTapTrust
+                && matchesUpgradeStatus
+                && matchesSearch
         }
         filteredPackages = sortOption.sorted(matchingPackages)
+    }
+
+    /// Builds a package-to-tap lookup so Installed rows do not scan every tap.
+    private func rebuildUntrustedPackageIndex() {
+        var index: [InstalledPackageDTO.ID: [String]] = [:]
+
+        for tap in taps where tap.isOfficial == false && tap.isTrusted == false {
+            for name in tap.formulaNames {
+                let packageID = InstalledPackageDTO.identifier(
+                    name: HomebrewTap.shortPackageName(from: name),
+                    kind: .formula
+                )
+                index[packageID, default: []].append(tap.name)
+            }
+
+            for name in tap.caskTokens {
+                let packageID = InstalledPackageDTO.identifier(
+                    name: HomebrewTap.shortPackageName(from: name),
+                    kind: .cask
+                )
+                index[packageID, default: []].append(tap.name)
+            }
+        }
+
+        untrustedTapNamesByPackageID = index.mapValues { tapNames in
+            tapNames.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        }
+        recomputeFilteredPackages()
     }
 
     /// Maps streamed Homebrew progress back to installed package identities.

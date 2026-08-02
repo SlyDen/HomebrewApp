@@ -8,6 +8,7 @@ struct FormulaRegistryView: View {
     @Bindable var library: PackageLibrary
     let isHomebrewProviderEnabled: Bool
     let disablesTapTrustChecks: Bool
+    let onShowInstalledPackage: (String, ManagedPackageKind) -> Bool
 
     /// Registry browser with a results sidebar and formula detail pane.
     var body: some View {
@@ -15,7 +16,8 @@ struct FormulaRegistryView: View {
             FormulaRegistrySidebar(
                 store: store,
                 library: library,
-                isHomebrewProviderEnabled: isHomebrewProviderEnabled
+                isHomebrewProviderEnabled: isHomebrewProviderEnabled,
+                onShowInstalledPackage: onShowInstalledPackage
             )
                 .navigationSplitViewColumnWidth(min: 360, ideal: 460, max: 560)
         } detail: {
@@ -90,7 +92,8 @@ struct FormulaRegistryView: View {
         ),
         library: PackageLibrary(service: MockHomebrewService()),
         isHomebrewProviderEnabled: true,
-        disablesTapTrustChecks: false
+        disablesTapTrustChecks: false,
+        onShowInstalledPackage: { _, _ in false }
     )
     .modelContainer(for: [BrewPackage.self, BrewVersion.self], inMemory: true)
 }

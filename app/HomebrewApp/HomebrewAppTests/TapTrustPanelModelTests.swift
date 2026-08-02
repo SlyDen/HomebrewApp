@@ -21,7 +21,11 @@ struct TapTrustPanelModelTests {
     @Test @MainActor func filtersByTrustStatusAndLocalizedSearch() {
         let model = TapTrustPanelModel()
         model.replaceTaps([
-            HomebrewTap(name: "alpha/apps", isTrusted: true),
+            HomebrewTap(
+                name: "alpha/apps",
+                isTrusted: true,
+                formulaNames: ["alpha/apps/package-finder"]
+            ),
             HomebrewTap(name: "beta/tools"),
             HomebrewTap(name: "homebrew/core", isOfficial: true, isTrusted: true)
         ])
@@ -39,6 +43,9 @@ struct TapTrustPanelModelTests {
         #expect(model.visibleTaps.isEmpty)
 
         model.filter = .all
+        #expect(model.visibleTaps.map(\.name) == ["alpha/apps"])
+
+        model.searchText = "FINDER"
         #expect(model.visibleTaps.map(\.name) == ["alpha/apps"])
     }
 }

@@ -32,6 +32,11 @@ struct PackageDetailView: View {
                 PackageActionButton(action: .upgrade, package: package, library: library)
                 PackageActionButton(action: .reinstall, package: package, library: library)
                 PackageActionButton(action: .forceReinstall, package: package, library: library)
+
+                ForEach(library.untrustedTaps(for: package)) { tap in
+                    PackageTapTrustAction(tap: tap, library: library)
+                }
+
                 PackageActionButton(action: .delete, package: package, library: library)
             }
 

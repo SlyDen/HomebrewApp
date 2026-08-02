@@ -13,11 +13,12 @@ struct ContentView: View {
     @AppStorage(AppPreferenceKeys.disablesTapTrustChecks) private var disablesTapTrustChecks = false
     @State private var library = PackageLibrary()
     @State private var formulaRegistry = FormulaRegistryStore()
+    @State private var selectedTab = AppTab.installed
 
     /// Main view body containing the Homebrew package browser.
     var body: some View {
-        TabView {
-            Tab("Installed", systemImage: "shippingbox") {
+        TabView(selection: $selectedTab) {
+            Tab("Installed", systemImage: "shippingbox", value: .installed) {
                 PackageListView(
                     library: library,
                     isHomebrewProviderEnabled: $isHomebrewProviderEnabled,
@@ -26,16 +27,17 @@ struct ContentView: View {
                 )
             }
 
-            Tab("Discover", systemImage: "magnifyingglass") {
+            Tab("Discover", systemImage: "magnifyingglass", value: .discover) {
                 FormulaRegistryView(
                     store: formulaRegistry,
                     library: library,
                     isHomebrewProviderEnabled: isHomebrewProviderEnabled,
-                    disablesTapTrustChecks: disablesTapTrustChecks
+                    disablesTapTrustChecks: disablesTapTrustChecks,
+                    onShowInstalledPackage: showInstalledPackage
                 )
             }
 
-            Tab("Custom Install", systemImage: "shippingbox.and.arrow.backward") {
+            Tab("Custom Install", systemImage: "shippingbox.and.arrow.backward", value: .customInstall) {
                 CustomInstallView(
                     library: library,
                     isHomebrewProviderEnabled: isHomebrewProviderEnabled,
@@ -43,7 +45,7 @@ struct ContentView: View {
                 )
             }
 
-            Tab("Command Runner", systemImage: "terminal") {
+            Tab("Command Runner", systemImage: "terminal", value: .commandRunner) {
                 CommandRunnerView(
                     library: library,
                     isHomebrewProviderEnabled: isHomebrewProviderEnabled,
@@ -63,6 +65,13 @@ struct ContentView: View {
     /// Current appearance preference decoded from persisted storage.
     private var appearancePreference: AppearancePreference {
         AppearancePreference(rawValue: appearancePreferenceRawValue) ?? .system
+    }
+
+    /// Selects an installed package and moves the window to its detail panel.
+    private func showInstalledPackage(named name: String, kind: ManagedPackageKind) -> Bool {
+        guard library.selectInstalledPackage(named: name, kind: kind) else { return false }
+        selectedTab = .installed
+        return true
     }
 }
 
