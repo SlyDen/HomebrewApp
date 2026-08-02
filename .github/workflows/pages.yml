@@ -67,6 +67,11 @@ jobs:
             "s#</head>#<script src=\"${root_route_script_path}\"></script></head>#" \
             "${output_path}/index.html"
 
+          cloudflare_analytics_script="<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"1104879270f948b4acb2395d5915c281\"}'></script><!-- End Cloudflare Web Analytics -->"
+          sed -i '' \
+            "s#</head>#${cloudflare_analytics_script}</head>#" \
+            "${output_path}/index.html"
+
           touch "${output_path}/.nojekyll"
 
       - name: Upload Pages artifact
