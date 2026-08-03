@@ -44,21 +44,33 @@ struct HomebrewCustomInstallTests {
         #expect(library.homebrewCommandStatus == .succeeded)
     }
 
-    @Test @MainActor func runsTargetlessUpdateWithoutRefreshingPackages() async throws {
+    @Test(
+        "Runs read-only targetless commands without refreshing packages",
+        arguments: [
+            HomebrewCommandOperation.missing,
+            .doctor,
+            .vulns,
+            .update
+        ]
+    )
+    @MainActor
+    func runsReadOnlyTargetlessCommandWithoutRefreshingPackages(
+        _ operation: HomebrewCommandOperation
+    ) async throws {
         let service = RecordingHomebrewService(
-            installOutput: ["Already up-to-date."]
+            installOutput: ["Command output"]
         )
         let library = PackageLibrary(service: service)
         let context = try makeModelContext()
         library.disablesTapTrustChecks = true
-        let command = try HomebrewCommand(operation: .update)
+        let command = try HomebrewCommand(operation: operation)
 
         let didRun = await library.runHomebrewCommand(command, context: context)
 
         #expect(didRun)
         #expect(service.recordedOperations == [.runCommand(command)])
         #expect(service.recordedTrustCheckSettings == [true])
-        #expect(library.homebrewCommandOutput == ["Already up-to-date."])
+        #expect(library.homebrewCommandOutput == ["Command output"])
         #expect(library.homebrewCommandStatus == .succeeded)
     }
 

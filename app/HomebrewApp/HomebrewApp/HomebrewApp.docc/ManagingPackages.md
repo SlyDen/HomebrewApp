@@ -10,7 +10,7 @@ The Discover catalog also delegates new installations to `PackageLibrary`. Formu
 
 ## Custom Install and Command Runner
 
-Choose **Custom Install** in the sidebar to install a formula or cask by name with optional Homebrew install flags. Choose **Command Runner** to select an approved install, package-info, Homebrew-update, package-upgrade, cleanup, or uninstall operation with an expanded output view. Both screens preview the command before it runs, stream progress to the console, support cancellation, and refresh installed packages after commands that can change the inventory.
+Choose **Custom Install** in the sidebar to install a formula or cask by name with optional Homebrew install flags. Choose **Command Runner** to select an approved package operation, Homebrew maintenance task, missing-dependency check, environment diagnostic, or vulnerability check with an expanded output view. Both screens preview the command before it runs, stream progress to the console, support cancellation, and refresh installed packages after commands that can change the inventory.
 
 The Command Runner intentionally exposes only its native operation allow-list; it is not a shell or a general command executor. Extra parameters are parsed as individual Homebrew options. Values must be attached with `--option=value`, and additional package names, reserved type flags, command separators, redirections, substitutions, and control characters are rejected. When the package type is known, HomebrewApp supplies the appropriate `--formula` or `--cask` argument itself.
 

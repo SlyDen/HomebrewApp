@@ -4,6 +4,9 @@ import Foundation
 nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, Sendable {
     case install
     case info
+    case missing
+    case doctor
+    case vulns
     case update
     case upgrade
     case cleanup
@@ -16,6 +19,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         switch self {
         case .install: "Install Package"
         case .info: "Package Info"
+        case .missing: "Missing Dependencies"
+        case .doctor: "Homebrew Doctor"
+        case .vulns: "Security Vulnerabilities"
         case .update: "Update Homebrew"
         case .upgrade: "Upgrade Package"
         case .cleanup: "Cleanup"
@@ -28,6 +34,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         switch self {
         case .install: "Run Install"
         case .info: "Show Package Info"
+        case .missing: "Check Missing Dependencies"
+        case .doctor: "Run Homebrew Doctor"
+        case .vulns: "Check Vulnerabilities"
         case .update: "Update Homebrew"
         case .upgrade: "Run Upgrade"
         case .cleanup: "Run Cleanup"
@@ -42,7 +51,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         case .info: "Info Options"
         case .upgrade: "Upgrade Options"
         case .uninstall: "Uninstall Options"
-        case .update, .cleanup: "Command Options"
+        case .missing, .doctor, .vulns, .update, .cleanup: "Command Options"
         }
     }
 
@@ -51,6 +60,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         switch self {
         case .install: "square.and.arrow.down"
         case .info: "info.circle"
+        case .missing: "exclamationmark.triangle"
+        case .doctor: "stethoscope"
+        case .vulns: "shield"
         case .update: "arrow.trianglehead.2.clockwise.rotate.90"
         case .upgrade: "arrow.up.circle"
         case .cleanup: "sparkles"
@@ -62,7 +74,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
     var requiresPackage: Bool {
         switch self {
         case .install, .info, .upgrade, .uninstall: true
-        case .update, .cleanup: false
+        case .missing, .doctor, .vulns, .update, .cleanup: false
         }
     }
 
@@ -70,7 +82,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
     var allowsExtraArguments: Bool {
         switch self {
         case .install, .info, .upgrade, .uninstall: true
-        case .update, .cleanup: false
+        case .missing, .doctor, .vulns, .update, .cleanup: false
         }
     }
 
@@ -78,7 +90,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
     var requiresInstalledPackage: Bool {
         switch self {
         case .upgrade, .uninstall: true
-        case .install, .info, .update, .cleanup: false
+        case .install, .info, .missing, .doctor, .vulns, .update, .cleanup: false
         }
     }
 
@@ -91,7 +103,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
     var refreshesInstalledPackages: Bool {
         switch self {
         case .install, .upgrade, .cleanup, .uninstall: true
-        case .info, .update: false
+        case .info, .missing, .doctor, .vulns, .update: false
         }
     }
 
@@ -99,7 +111,7 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
     var allowsAdministratorAuthentication: Bool {
         switch self {
         case .install, .upgrade, .uninstall: true
-        case .info, .update, .cleanup: false
+        case .info, .missing, .doctor, .vulns, .update, .cleanup: false
         }
     }
 
@@ -112,7 +124,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
             30 * 60
         case .cleanup:
             15 * 60
-        case .info, .uninstall:
+        case .doctor, .vulns:
+            15 * 60
+        case .info, .missing, .uninstall:
             10 * 60
         }
     }
@@ -122,6 +136,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         switch self {
         case .install: "Installing package"
         case .info: "Loading package information"
+        case .missing: "Checking for missing dependencies"
+        case .doctor: "Checking the Homebrew environment"
+        case .vulns: "Checking for security vulnerabilities"
         case .update: "Updating Homebrew"
         case .upgrade: "Upgrading package"
         case .cleanup: "Cleaning up Homebrew"
@@ -134,6 +151,9 @@ nonisolated enum HomebrewCommandOperation: String, CaseIterable, Identifiable, S
         switch self {
         case .install: "Install completed"
         case .info: "Package information loaded"
+        case .missing: "Missing dependency check completed"
+        case .doctor: "Homebrew Doctor completed"
+        case .vulns: "Vulnerability check completed"
         case .update: "Homebrew update completed"
         case .upgrade: "Upgrade completed"
         case .cleanup: "Cleanup completed"

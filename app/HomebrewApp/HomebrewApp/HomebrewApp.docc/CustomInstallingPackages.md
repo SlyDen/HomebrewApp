@@ -7,7 +7,7 @@ Install one Homebrew formula or cask with optional, validated parameters.
 HomebrewApp provides two sidebar workflows for direct Homebrew operations:
 
 - **Custom Install** is a guided form for a package identity, package type, and optional install flags.
-- **Command Runner** provides a native command picker for install, package info, Homebrew update, package upgrade, cleanup, and uninstall. It does not execute arbitrary commands or scripts.
+- **Command Runner** provides a native command picker for package operations, Homebrew maintenance, missing-dependency checks, environment diagnostics, and vulnerability checks. It does not execute arbitrary commands or scripts.
 
 Both destinations use ``HomebrewCommand`` and the same ``PackageLibrary`` operation as the default Discover install action. The workflow preserves administrator authentication, the tap-trust preference, structured logs, installed-state checks, and applicable package refreshes.
 
@@ -38,12 +38,15 @@ The command preview makes the exact Homebrew arguments visible before execution.
 Command Runner exposes only the following operations:
 
 - **Install Package**, **Package Info**, **Upgrade Package**, and **Uninstall Package** require one package identity and explicit Formula or Cask type.
+- **Missing Dependencies** runs `brew missing` for all installed formulae and casks.
+- **Homebrew Doctor** runs `brew doctor` to diagnose the Homebrew environment.
+- **Security Vulnerabilities** runs `brew vulns` for all installed formulae.
 - **Update Homebrew** runs `brew update` without a package.
 - **Cleanup** runs `brew cleanup` without a package.
 
 ![Command Runner showing an allowed package upgrade with native fields and the generated Homebrew command preview.](command-runner.png)
 
-Extra parameters appear only for package-scoped commands. Update and cleanup are fixed argument vectors. Successful install, upgrade, cleanup, and uninstall operations refresh installed package state; info and Homebrew update retain their streamed output without an unnecessary package refresh.
+Extra parameters appear only for package-scoped commands. Missing-dependency, doctor, vulnerability, update, and cleanup commands use fixed argument vectors. Successful install, upgrade, cleanup, and uninstall operations refresh installed package state; read-only commands retain their streamed output without an unnecessary package refresh.
 
 ## Follow or Cancel a Command
 

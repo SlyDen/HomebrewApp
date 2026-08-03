@@ -28,7 +28,7 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 ### Run custom installs
 
 - Use **Custom Install** for a guided formula or cask install with optional Homebrew flags.
-- Use the **Command Runner** picker for **Install Package**, **Package Info**, **Update Homebrew**, **Upgrade Package**, **Cleanup**, or **Uninstall Package**.
+- Use the **Command Runner** picker for package operations, Homebrew maintenance, missing-dependency checks, environment diagnostics, and vulnerability checks.
 - Preview the exact command and follow live output, completion, failure, or cancellation in place.
 - Pass parameters as validated arguments; shell operators, redirects, additional package targets, and arbitrary commands are rejected.
 

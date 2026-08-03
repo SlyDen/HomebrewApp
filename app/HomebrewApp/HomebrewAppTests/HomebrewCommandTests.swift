@@ -35,6 +35,27 @@ struct HomebrewCommandTests {
                 expectedArguments: ["update"]
             ),
             CommandCase(
+                operation: .missing,
+                packageName: nil,
+                packageKind: nil,
+                extraParameters: "",
+                expectedArguments: ["missing"]
+            ),
+            CommandCase(
+                operation: .doctor,
+                packageName: nil,
+                packageKind: nil,
+                extraParameters: "",
+                expectedArguments: ["doctor"]
+            ),
+            CommandCase(
+                operation: .vulns,
+                packageName: nil,
+                packageKind: nil,
+                extraParameters: "",
+                expectedArguments: ["vulns"]
+            ),
+            CommandCase(
                 operation: .upgrade,
                 packageName: "wget",
                 packageKind: .formula,
@@ -87,7 +108,10 @@ struct HomebrewCommandTests {
     @Test(
         "Targetless commands reject package fields",
         arguments: [
-            HomebrewCommandOperation.update,
+            HomebrewCommandOperation.missing,
+            .doctor,
+            .vulns,
+            .update,
             .cleanup
         ]
     )
@@ -104,7 +128,10 @@ struct HomebrewCommandTests {
     @Test(
         "Targetless commands reject extra parameters",
         arguments: [
-            HomebrewCommandOperation.update,
+            HomebrewCommandOperation.missing,
+            .doctor,
+            .vulns,
+            .update,
             .cleanup
         ]
     )
@@ -142,7 +169,10 @@ struct HomebrewCommandTests {
     @Test func allExposedCommandsBelongToTheAllowList() {
         #expect(
             HomebrewCommandOperation.allCases.map(\.rawValue)
-                == ["install", "info", "update", "upgrade", "cleanup", "uninstall"]
+                == [
+                    "install", "info", "missing", "doctor", "vulns",
+                    "update", "upgrade", "cleanup", "uninstall"
+                ]
         )
     }
 }
