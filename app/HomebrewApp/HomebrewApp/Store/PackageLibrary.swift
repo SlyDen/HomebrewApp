@@ -24,7 +24,10 @@ final class PackageLibrary {
 
     /// Current in-memory package snapshots rendered by the UI.
     var packages: [InstalledPackageDTO] = [] {
-        didSet { recomputeFilteredPackages() }
+        didSet {
+            recomputeFilteredPackages()
+            recomputeInstalledFormulaDependents()
+        }
     }
 
     /// Navigation identity for the selected package detail screen.
@@ -106,6 +109,9 @@ final class PackageLibrary {
     /// Tap names for installed-package identities contributed by untrusted taps.
     private(set) var untrustedTapNamesByPackageID: [InstalledPackageDTO.ID: [String]] = [:]
 
+    /// Installed formulae indexed by each dependency name they declare.
+    private(set) var installedFormulaDependentsByName: [String: [InstalledFormulaDependent]] = [:]
+
     /// Searchable formulae and casks contributed by installed taps.
     private(set) var tappedCatalogItems: [FormulaRegistryFormula] = []
 
@@ -182,6 +188,11 @@ final class PackageLibrary {
         packages.contains { package in
             package.kind == kind && package.name == name
         }
+    }
+
+    /// Returns installed formulae that declare the named formula as a dependency.
+    func installedFormulaDependents(of name: String) -> [InstalledFormulaDependent] {
+        installedFormulaDependentsByName[name] ?? []
     }
 
     /// Selects an installed package, removing active filters only when they hide it.
@@ -711,6 +722,34 @@ extension PackageLibrary {
         filteredPackages = sortOption.sorted(matchingPackages)
     }
 
+    /// Rebuilds the reverse dependency index when the installed package snapshot changes.
+    private func recomputeInstalledFormulaDependents() {
+        var dependentsByName: [String: [InstalledFormulaDependent]] = [:]
+
+        for package in packages where package.kind == .formula {
+            let runtimeDependencies = Set(package.dependencies)
+            let buildOnlyDependencies = Set(package.buildDependencies).subtracting(runtimeDependencies)
+
+            for dependencyName in runtimeDependencies {
+                dependentsByName[dependencyName, default: []].append(
+                    InstalledFormulaDependent(name: package.name, isBuildOnly: false)
+                )
+            }
+
+            for dependencyName in buildOnlyDependencies {
+                dependentsByName[dependencyName, default: []].append(
+                    InstalledFormulaDependent(name: package.name, isBuildOnly: true)
+                )
+            }
+        }
+
+        installedFormulaDependentsByName = dependentsByName.mapValues { dependents in
+            dependents.sorted {
+                $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            }
+        }
+    }
+
     /// Builds a package-to-tap lookup so Installed rows do not scan every tap.
     private func rebuildUntrustedPackageIndex() {
         var index: [InstalledPackageDTO.ID: [String]] = [:]
@@ -835,6 +874,8 @@ extension PackageLibrary {
                     kind: package.kind,
                     packageSummary: package.summary,
                     homepage: package.homepage,
+                    dependencies: package.dependencies,
+                    buildDependencies: package.buildDependencies,
                     installedOn: package.installedOn,
                     installedSize: package.installedSize,
                     versions: package.installedVersions.map {

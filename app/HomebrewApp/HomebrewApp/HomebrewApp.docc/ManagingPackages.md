@@ -4,9 +4,21 @@ Run Homebrew maintenance tasks from the selected package detail view.
 
 ## Overview
 
-The detail pane surfaces the selected package's metadata, installed versions, and available package operations. Actions are delegated back to `PackageLibrary`, which logs the command, calls the active package service, and refreshes package state when the command completes.
+The detail pane surfaces the selected package's metadata, installed versions, and available package operations. For formulae, it lists the runtime and build-only dependencies reported by Homebrew, plus installed formulae that depend on the selected formula. Select an installed dependency or dependent to reveal that formula in the package list; relationships involving formulae not installed on this Mac remain informational. Actions are delegated back to `PackageLibrary`, which logs the command, calls the active package service, and refreshes package state when the command completes.
 
 The Discover catalog also delegates new installations to `PackageLibrary`. Formulae use `brew install --formula`, casks use `brew install --cask`, and tap-provided packages retain their fully qualified `user/repository/package` names through command execution and installed-state refresh.
+
+## Explore Formula Relationships
+
+For an installed formula, the package information panel separates runtime dependencies from build-only dependencies. Installed formulae use an arrow row: select the name to move the package-list selection and open that dependency's information. A dependency that is not installed remains visible as informational text without a navigation arrow.
+
+![Installed abseil package information showing navigable dependencies and an installed dependent.](package-dependencies.png)
+
+The **Installed Dependents** section shows the reverse relationship: installed formulae that use the current formula. Build-only relationships are identified separately, and selecting a dependent opens its package information using the same filter-aware navigation as dependencies.
+
+![Installed cmake package information showing formulae that depend on it.](package-dependents.png)
+
+Dependency metadata is loaded from Homebrew's installed-package JSON and retained in the local package cache, so the relationships are available with cached package information as well as after a live refresh. Package size continues to describe installed versions only; dependency metadata is not counted as disk usage.
 
 ## Custom Install and Command Runner
 

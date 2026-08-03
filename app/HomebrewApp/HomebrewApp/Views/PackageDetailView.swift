@@ -51,6 +51,26 @@ struct PackageDetailView: View {
                 }
             }
 
+            if package.kind == .formula,
+               package.dependencies.isEmpty == false || package.buildDependencies.isEmpty == false {
+                FormulaDependenciesSection(
+                    dependencies: package.dependencies,
+                    buildDependencies: package.buildDependencies,
+                    isDependencyNavigable: isInstalledDependency,
+                    onSelectDependency: selectDependency
+                )
+            }
+
+            if package.kind == .formula {
+                let dependents = library.installedFormulaDependents(of: package.name)
+                if dependents.isEmpty == false {
+                    FormulaDependentsSection(
+                        dependents: dependents,
+                        onSelectDependent: selectDependency
+                    )
+                }
+            }
+
             Section("Details") {
                 LabeledContent("Name", value: package.name)
                 LabeledContent("Kind", value: package.kind.title)
@@ -70,6 +90,16 @@ struct PackageDetailView: View {
         .scrollContentBackground(.hidden)
         .background(appearancePreference.palette.editor)
         .navigationTitle(package.name)
+    }
+
+    /// Returns whether the dependency can be revealed in the installed package list.
+    private func isInstalledDependency(_ name: String) -> Bool {
+        library.isPackageInstalled(named: name, kind: .formula)
+    }
+
+    /// Reveals an installed formula dependency in the package detail pane.
+    private func selectDependency(_ name: String) {
+        library.selectInstalledPackage(named: name, kind: .formula)
     }
 }
 
@@ -227,6 +257,8 @@ private struct VersionRow: View {
                 kind: .formula,
                 summary: "Distributed revision control system",
                 homepage: URL(string: "https://git-scm.com"),
+                dependencies: ["gettext", "pcre2"],
+                buildDependencies: ["pkgconf"],
                 installedVersions: [
                     InstalledVersionDTO(version: "2.50.1", isActive: true, installedOn: .now),
                     InstalledVersionDTO(version: "2.49.0", isActive: false, installedOn: .now)

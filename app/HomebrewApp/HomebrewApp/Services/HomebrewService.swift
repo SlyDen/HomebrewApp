@@ -833,11 +833,22 @@ private struct BrewInfoResponse: Decodable {
 }
 
 /// Decodable subset of Homebrew formula metadata used by the app.
-private struct BrewFormula: Decodable {
+struct BrewFormula: Decodable {
     let name: String
     let desc: String?
     let homepage: URL?
+    let dependencies: [String]?
+    let buildDependencies: [String]?
     let installed: [BrewInstalledVersion]
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case desc
+        case homepage
+        case dependencies
+        case buildDependencies = "build_dependencies"
+        case installed
+    }
 
     /// Converts Homebrew formula metadata into the app's package snapshot format.
     func package(kind: ManagedPackageKind) -> InstalledPackageDTO {
@@ -846,6 +857,8 @@ private struct BrewFormula: Decodable {
             kind: kind,
             summary: desc ?? "No description available",
             homepage: homepage,
+            dependencies: dependencies ?? [],
+            buildDependencies: buildDependencies ?? [],
             installedVersions: installed.map { $0.versionDTO },
             installedOn: installed.compactMap(\.installedOn).min() ?? .now
         )

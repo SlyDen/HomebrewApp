@@ -22,7 +22,8 @@ Use HomebrewApp to:
 - Add extra install options for a selected Discover result through the **Install with options…** menu.
 - List, add, refresh, and remove Homebrew taps, and manage whole-tap trust with search, status filters, and expandable formula and cask lists.
 - Follow an installed package link from Tap Trust directly to its package details.
-- Inspect package details including homepage links, install dates, identifiers, and installed versions.
+- Inspect package details including homepage links, install dates, identifiers, installed versions, formula dependencies, and installed dependents.
+- Follow an installed dependency or dependent directly to that formula's package information.
 - Mark and filter installed packages contributed by untrusted taps, then trust the tap from the selected package's actions.
 - Run package actions such as upgrade, reinstall, force reinstall, delete, make active, and version-specific delete.
 - Upgrade every outdated, unpinned package at once, with optional cleanup enabled by default.
@@ -63,6 +64,7 @@ Use HomebrewApp to:
 - ``FormulaRegistryStore``
 - ``HomebrewTap``
 - ``InstalledPackageDTO``
+- ``InstalledFormulaDependent``
 - ``InstalledVersionDTO``
 - ``ManagedPackageKind``
 - ``PackageLogEntry``

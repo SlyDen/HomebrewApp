@@ -212,6 +212,12 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
     /// Project or package homepage, when Homebrew reports one.
     let homepage: URL?
 
+    /// Runtime formulae required by this package.
+    let dependencies: [String]
+
+    /// Formulae required only when building this package from source.
+    let buildDependencies: [String]
+
     /// Installed versions known for this package.
     let installedVersions: [InstalledVersionDTO]
 
@@ -227,6 +233,8 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
         kind: ManagedPackageKind,
         summary: String,
         homepage: URL?,
+        dependencies: [String] = [],
+        buildDependencies: [String] = [],
         installedVersions: [InstalledVersionDTO],
         installedOn: Date,
         installedSize: Int64? = nil
@@ -235,6 +243,8 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
         self.kind = kind
         self.summary = summary
         self.homepage = homepage
+        self.dependencies = dependencies
+        self.buildDependencies = buildDependencies
         self.installedVersions = installedVersions
         self.installedOn = installedOn
         self.installedSize = installedSize
@@ -252,6 +262,8 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
             kind: kind,
             summary: summary,
             homepage: homepage,
+            dependencies: dependencies,
+            buildDependencies: buildDependencies,
             installedVersions: installedVersions,
             installedOn: installedOn,
             installedSize: size

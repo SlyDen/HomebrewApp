@@ -24,6 +24,12 @@ final class BrewPackage {
     /// Cached homepage URL, if one was reported by Homebrew.
     var homepage: URL?
 
+    /// Cached runtime formula dependencies.
+    var dependencies: [String] = []
+
+    /// Cached build-only formula dependencies.
+    var buildDependencies: [String] = []
+
     /// Earliest known install date for the package.
     var installedOn: Date
 
@@ -44,6 +50,8 @@ final class BrewPackage {
     ///   - kind: Package category.
     ///   - packageSummary: Human-readable package description.
     ///   - homepage: Optional package homepage.
+    ///   - dependencies: Runtime formula dependencies.
+    ///   - buildDependencies: Build-only formula dependencies.
     ///   - installedOn: Earliest known install date.
     ///   - installedSize: Optional logical byte count for the installed package directory.
     ///   - lastSeenAt: Refresh timestamp for cache bookkeeping.
@@ -54,6 +62,8 @@ final class BrewPackage {
         kind: ManagedPackageKind,
         packageSummary: String,
         homepage: URL?,
+        dependencies: [String] = [],
+        buildDependencies: [String] = [],
         installedOn: Date,
         installedSize: Int64? = nil,
         lastSeenAt: Date = .now,
@@ -64,6 +74,8 @@ final class BrewPackage {
         self.kindRawValue = kind.rawValue
         self.packageSummary = packageSummary
         self.homepage = homepage
+        self.dependencies = dependencies
+        self.buildDependencies = buildDependencies
         self.installedOn = installedOn
         self.installedSize = installedSize
         self.lastSeenAt = lastSeenAt
@@ -122,6 +134,8 @@ extension BrewPackage {
         kind = package.kind
         packageSummary = package.summary
         homepage = package.homepage
+        dependencies = package.dependencies
+        buildDependencies = package.buildDependencies
         installedOn = package.installedOn
         installedSize = package.installedSize
         lastSeenAt = seenAt
@@ -142,6 +156,8 @@ extension BrewPackage {
             kind: kind,
             summary: packageSummary,
             homepage: homepage,
+            dependencies: dependencies,
+            buildDependencies: buildDependencies,
             installedVersions: versions
                 .sorted { lhs, rhs in
                     if lhs.isActive != rhs.isActive { return lhs.isActive }
