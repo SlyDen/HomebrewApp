@@ -2,6 +2,28 @@
 
 Notable HomebrewApp changes are documented here. Release tags use the calendar-based app version.
 
+## 2026.8.2 - 2026-08-20
+
+### Added
+
+- Filter the installed package list to formulae and casks that Homebrew currently reports as outdated.
+- Combine the outdated-only filter with package type, multiple-version, tap-trust, latest-upgrade-result, and search filters.
+- Include the outdated-only filter in the active filter count and reset it through **Clear Filters**.
+
+### Data and caching
+
+- Decode Homebrew's outdated state for both installed formulae and casks.
+- Retain outdated state in the SwiftData package cache and formatted JSON export.
+
+### Documentation
+
+- Document the outdated-package filter in the README, DocC overview, browsing guide, package-management guide, and export guide.
+
+### Validation
+
+- Cover formula and cask decoding, filter composition and clearing, cache persistence, and disk-usage enrichment with focused unit tests.
+- Verify the filter menu, selected state, and active filter count in the running macOS app.
+
 ## 2026.8.1 - 2026-08-03
 
 ### Added

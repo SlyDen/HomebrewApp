@@ -191,7 +191,7 @@ enum PackageVersionAction: String, CaseIterable, Identifiable, Sendable {
 /// This type is intentionally immutable and `Sendable` so CLI services can build
 /// package snapshots off the main actor before the `PackageLibrary` publishes them
 /// to SwiftUI.
-struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
+nonisolated struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
     /// Stable Homebrew-specific identity for navigation, diffing, and persistence.
     nonisolated var id: String { Self.identifier(name: name, kind: kind) }
 
@@ -221,6 +221,9 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
     /// Installed versions known for this package.
     let installedVersions: [InstalledVersionDTO]
 
+    /// Whether Homebrew reports that a newer package version is available.
+    let isOutdated: Bool
+
     /// Earliest known install timestamp for the package.
     let installedOn: Date
 
@@ -236,6 +239,7 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
         dependencies: [String] = [],
         buildDependencies: [String] = [],
         installedVersions: [InstalledVersionDTO],
+        isOutdated: Bool = false,
         installedOn: Date,
         installedSize: Int64? = nil
     ) {
@@ -246,6 +250,7 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
         self.dependencies = dependencies
         self.buildDependencies = buildDependencies
         self.installedVersions = installedVersions
+        self.isOutdated = isOutdated
         self.installedOn = installedOn
         self.installedSize = installedSize
     }
@@ -265,6 +270,7 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
             dependencies: dependencies,
             buildDependencies: buildDependencies,
             installedVersions: installedVersions,
+            isOutdated: isOutdated,
             installedOn: installedOn,
             installedSize: size
         )
@@ -272,7 +278,7 @@ struct InstalledPackageDTO: Codable, Hashable, Identifiable, Sendable {
 }
 
 /// A version entry attached to an installed package snapshot.
-struct InstalledVersionDTO: Codable, Hashable, Identifiable, Sendable {
+nonisolated struct InstalledVersionDTO: Codable, Hashable, Identifiable, Sendable {
     /// Uses the version string as the identity within its parent package.
     var id: String { version }
 

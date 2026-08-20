@@ -18,7 +18,7 @@ The **Disable tap trust checks** security option is off by default. Enabling it 
 
 ## JSON Export
 
-The package list can be exported from the toolbar as `homebrew-packages.json`. `PackageLibrary` encodes a `PackageExportDocumentPayload` with the export timestamp, package manager name, and current package snapshots. `PackageExportDocument` then hands the formatted JSON data to SwiftUI's file exporter.
+The package list can be exported from the toolbar as `homebrew-packages.json`. `PackageLibrary` encodes a `PackageExportDocumentPayload` with the export timestamp, package manager name, and current package snapshots, including whether Homebrew reported each package as outdated. `PackageExportDocument` then hands the formatted JSON data to SwiftUI's file exporter.
 
 ## Related Types
 

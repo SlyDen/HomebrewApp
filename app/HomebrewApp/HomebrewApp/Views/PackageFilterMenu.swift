@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// Visible menu for combining package type, version-count, tap-trust, and upgrade-result filters.
+/// Visible menu for combining package type, outdated, version-count, tap-trust, and upgrade-result filters.
 struct PackageFilterMenu: View {
     /// Currently selected package kind, or `nil` for all package types.
     @Binding var selectedKind: ManagedPackageKind?
 
     /// Whether only packages with more than one installed version are shown.
     @Binding var showsOnlyMultipleVersions: Bool
+
+    /// Whether only packages Homebrew reports as outdated are shown.
+    @Binding var showsOnlyOutdatedPackages: Bool
 
     /// Whether only packages contributed by untrusted taps are shown.
     @Binding var showsOnlyPackagesFromUntrustedTaps: Bool
@@ -35,6 +38,10 @@ struct PackageFilterMenu: View {
 
             Toggle(isOn: $showsOnlyMultipleVersions) {
                 Label("Multiple Versions", systemImage: "square.stack.3d.up")
+            }
+
+            Toggle(isOn: $showsOnlyOutdatedPackages) {
+                Label("Outdated Packages", systemImage: "arrow.up.circle")
             }
 
             Toggle(isOn: $showsOnlyPackagesFromUntrustedTaps) {

@@ -10,7 +10,7 @@ HomebrewApp is a native macOS SwiftUI app for browsing, installing, and maintain
 
 - Load cached package information immediately, then refresh it from Homebrew.
 - Search formulae and casks by name or description.
-- Filter by package type, multiple installed versions, the latest upgrade result, or packages from untrusted taps.
+- Filter by outdated state, package type, multiple installed versions, the latest upgrade result, or packages from untrusted taps.
 - Sort by name, installed size, or update date.
 - Inspect summaries, homepage links, installation dates, identifiers, installed versions, formula dependencies, and installed dependents.
 - Follow an installed dependency or dependent directly to that formula's package information.

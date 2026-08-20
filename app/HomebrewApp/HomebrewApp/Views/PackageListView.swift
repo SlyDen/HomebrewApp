@@ -40,6 +40,7 @@ struct PackageListView: View {
                     PackageFilterMenu(
                         selectedKind: $library.selectedKind,
                         showsOnlyMultipleVersions: $library.showsOnlyMultipleVersions,
+                        showsOnlyOutdatedPackages: $library.showsOnlyOutdatedPackages,
                         showsOnlyPackagesFromUntrustedTaps: $library.showsOnlyPackagesFromUntrustedTaps,
                         selectedUpgradeStatus: $library.selectedUpgradeStatus,
                         activeFilterCount: library.activeFilterCount,
@@ -187,6 +188,9 @@ struct PackageListView: View {
             library.repairSelection()
         }
         .onChange(of: library.showsOnlyMultipleVersions) { _, _ in
+            library.repairSelection()
+        }
+        .onChange(of: library.showsOnlyOutdatedPackages) { _, _ in
             library.repairSelection()
         }
         .onChange(of: library.showsOnlyPackagesFromUntrustedTaps) { _, _ in

@@ -824,7 +824,7 @@ nonisolated private final class ProcessCancellationController: @unchecked Sendab
 }
 
 /// Top-level response returned by `brew info --json=v2`.
-private struct BrewInfoResponse: Decodable {
+nonisolated private struct BrewInfoResponse: Decodable, Sendable {
     /// Installed formulae in the response.
     var formulae: [BrewFormula] = []
 
@@ -833,13 +833,14 @@ private struct BrewInfoResponse: Decodable {
 }
 
 /// Decodable subset of Homebrew formula metadata used by the app.
-struct BrewFormula: Decodable {
+nonisolated struct BrewFormula: Decodable, Sendable {
     let name: String
     let desc: String?
     let homepage: URL?
     let dependencies: [String]?
     let buildDependencies: [String]?
     let installed: [BrewInstalledVersion]
+    let outdated: Bool?
 
     enum CodingKeys: String, CodingKey {
         case name
@@ -848,6 +849,7 @@ struct BrewFormula: Decodable {
         case dependencies
         case buildDependencies = "build_dependencies"
         case installed
+        case outdated
     }
 
     /// Converts Homebrew formula metadata into the app's package snapshot format.
@@ -860,18 +862,20 @@ struct BrewFormula: Decodable {
             dependencies: dependencies ?? [],
             buildDependencies: buildDependencies ?? [],
             installedVersions: installed.map { $0.versionDTO },
+            isOutdated: outdated ?? false,
             installedOn: installed.compactMap(\.installedOn).min() ?? .now
         )
     }
 }
 
 /// Decodable subset of Homebrew cask metadata used by the app.
-private struct BrewCask: Decodable {
+nonisolated struct BrewCask: Decodable, Sendable {
     let token: String
     let desc: String?
     let homepage: URL?
     let installed: String?
     let installedTime: Int?
+    let outdated: Bool?
 
     enum CodingKeys: String, CodingKey {
         case token
@@ -879,6 +883,7 @@ private struct BrewCask: Decodable {
         case homepage
         case installed
         case installedTime = "installed_time"
+        case outdated
     }
 
     /// Converts Homebrew cask metadata into the app's package snapshot format.
@@ -896,6 +901,7 @@ private struct BrewCask: Decodable {
                     installedOn: date
                 )
             ],
+            isOutdated: outdated ?? false,
             installedOn: date
         )
     }

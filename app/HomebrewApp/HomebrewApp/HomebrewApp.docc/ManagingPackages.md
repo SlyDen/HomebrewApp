@@ -38,6 +38,8 @@ Package-level actions include:
 
 The Packages menu and package-list toolbar also provide **Upgrade All Packages**. The workflow always runs `brew update` first so Homebrew and formula metadata are current. Only after that mandatory step succeeds does the app run `brew upgrade --no-ask` with no package arguments, upgrading every outdated, unpinned formula and cask. When the cleanup preference is enabled, the app follows a successful upgrade with `brew cleanup` before refreshing the package list.
 
+The package filter menu can narrow the installed list to packages Homebrew currently reports as outdated. The outdated filter composes with package type, multiple-version, tap-trust, latest-upgrade-result, and search filters, appears in the active filter count, and is reset by **Clear Filters**. The latest state is retained in the local package cache so the filter remains useful while cached package information is displayed.
+
 As Homebrew moves between packages, the list records a green check for completed upgrades. If the command reports a package-specific failure, that named package receives a red error icon and tint with the Homebrew message available as a tooltip, even when stdout and stderr arrive close together. These results describe the latest upgrade operation in the current app session and remain visible after the package refresh.
 
 Version-level actions include:

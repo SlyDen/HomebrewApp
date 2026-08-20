@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decodable subset of an installed Homebrew formula version.
-struct BrewInstalledVersion: Decodable {
+nonisolated struct BrewInstalledVersion: Decodable, Sendable {
     let version: String
     let installedOnRequest: Bool?
     let installedAsDependency: Bool?

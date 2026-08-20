@@ -53,6 +53,11 @@ final class PackageLibrary {
         didSet { recomputeFilteredPackages() }
     }
 
+    /// Whether the list should only show packages Homebrew reports as outdated.
+    var showsOnlyOutdatedPackages = false {
+        didSet { recomputeFilteredPackages() }
+    }
+
     /// Whether the list should only show packages contributed by untrusted taps.
     var showsOnlyPackagesFromUntrustedTaps = false {
         didSet { recomputeFilteredPackages() }
@@ -155,14 +160,16 @@ final class PackageLibrary {
     var activeFilterCount: Int {
         (selectedKind == nil ? 0 : 1)
             + (showsOnlyMultipleVersions ? 1 : 0)
+            + (showsOnlyOutdatedPackages ? 1 : 0)
             + (showsOnlyPackagesFromUntrustedTaps ? 1 : 0)
             + (selectedUpgradeStatus == nil ? 0 : 1)
     }
 
-    /// Clears package kind, version-count, and latest-upgrade result filters.
+    /// Clears every package-list filter.
     func clearPackageFilters() {
         selectedKind = nil
         showsOnlyMultipleVersions = false
+        showsOnlyOutdatedPackages = false
         showsOnlyPackagesFromUntrustedTaps = false
         selectedUpgradeStatus = nil
         repairSelection()
@@ -706,6 +713,7 @@ extension PackageLibrary {
         let matchingPackages = packages.filter { package in
             let matchesKind = selectedKind == nil || package.kind == selectedKind
             let matchesVersionCount = showsOnlyMultipleVersions == false || package.installedVersions.count > 1
+            let matchesOutdated = showsOnlyOutdatedPackages == false || package.isOutdated
             let matchesTapTrust = showsOnlyPackagesFromUntrustedTaps == false
                 || untrustedTapNamesByPackageID[package.id]?.isEmpty == false
             let matchesUpgradeStatus = selectedUpgradeStatus == nil
@@ -715,6 +723,7 @@ extension PackageLibrary {
                 || package.summary.localizedStandardContains(searchText)
             return matchesKind
                 && matchesVersionCount
+                && matchesOutdated
                 && matchesTapTrust
                 && matchesUpgradeStatus
                 && matchesSearch
@@ -876,6 +885,7 @@ extension PackageLibrary {
                     homepage: package.homepage,
                     dependencies: package.dependencies,
                     buildDependencies: package.buildDependencies,
+                    isOutdated: package.isOutdated,
                     installedOn: package.installedOn,
                     installedSize: package.installedSize,
                     versions: package.installedVersions.map {

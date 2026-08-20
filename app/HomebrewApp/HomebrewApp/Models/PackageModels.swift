@@ -33,6 +33,9 @@ final class BrewPackage {
     /// Earliest known install date for the package.
     var installedOn: Date
 
+    /// Whether Homebrew reported a newer package version during the latest refresh.
+    var isOutdated: Bool = false
+
     /// Cached logical byte count for the Homebrew-managed package directory.
     var installedSize: Int64?
 
@@ -52,6 +55,7 @@ final class BrewPackage {
     ///   - homepage: Optional package homepage.
     ///   - dependencies: Runtime formula dependencies.
     ///   - buildDependencies: Build-only formula dependencies.
+    ///   - isOutdated: Whether Homebrew reports that a newer package version is available.
     ///   - installedOn: Earliest known install date.
     ///   - installedSize: Optional logical byte count for the installed package directory.
     ///   - lastSeenAt: Refresh timestamp for cache bookkeeping.
@@ -64,6 +68,7 @@ final class BrewPackage {
         homepage: URL?,
         dependencies: [String] = [],
         buildDependencies: [String] = [],
+        isOutdated: Bool = false,
         installedOn: Date,
         installedSize: Int64? = nil,
         lastSeenAt: Date = .now,
@@ -76,6 +81,7 @@ final class BrewPackage {
         self.homepage = homepage
         self.dependencies = dependencies
         self.buildDependencies = buildDependencies
+        self.isOutdated = isOutdated
         self.installedOn = installedOn
         self.installedSize = installedSize
         self.lastSeenAt = lastSeenAt
@@ -136,6 +142,7 @@ extension BrewPackage {
         homepage = package.homepage
         dependencies = package.dependencies
         buildDependencies = package.buildDependencies
+        isOutdated = package.isOutdated
         installedOn = package.installedOn
         installedSize = package.installedSize
         lastSeenAt = seenAt
@@ -164,6 +171,7 @@ extension BrewPackage {
                     return lhs.version.localizedStandardCompare(rhs.version) == .orderedDescending
                 }
                 .map { InstalledVersionDTO(version: $0.version, isActive: $0.isActive, installedOn: $0.installedOn) },
+            isOutdated: isOutdated,
             installedOn: installedOn,
             installedSize: installedSize
         )

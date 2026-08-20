@@ -19,6 +19,7 @@ The browser supports:
 - Search across package names and summaries.
 - A visible Filters menu with an active-filter count and one-click reset.
 - Filtering by formula or cask.
+- An **Outdated Packages** filter based on the latest state reported by Homebrew.
 - A multiple-versions filter for packages that need cleanup or version review.
 - Latest-upgrade filters for successfully upgraded packages and package errors.
 - A **From Untrusted Taps** filter for packages contributed by taps that have not received whole-tap trust.
@@ -33,7 +34,7 @@ The Tap Trust panel provides the reverse path into this browser. Expand a tap's 
 
 ## Data Flow
 
-`PackageLibrary` owns the observable list state and publishes `filteredPackages` to the view. Live refreshes flow through `HomebrewServicing`, then the resulting `InstalledPackageDTO` snapshots are persisted as `BrewPackage` and `BrewVersion` records for fast startup on the next launch.
+`PackageLibrary` owns the observable list state and publishes `filteredPackages` to the view. Live refreshes flow through `HomebrewServicing`, then the resulting `InstalledPackageDTO` snapshots, including Homebrew's outdated state, are persisted as `BrewPackage` and `BrewVersion` records for fast startup on the next launch.
 
 ## Related Types
 
