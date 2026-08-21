@@ -2,7 +2,7 @@
 
 Notable HomebrewApp changes are documented here. Release tags use the calendar-based app version.
 
-## Unreleased
+## 2026.8.3 - 2026-08-21
 
 ### Added
 
