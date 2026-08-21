@@ -8,7 +8,9 @@ The package browser opens as a two-column SwiftUI split view. The sidebar lists 
 
 ![Package browser with an untrusted tap package selected and its Trust Tap action visible.](package-browser.png)
 
-`PackageListView` shows cached packages immediately when SwiftData has a previous refresh available. If the cache is empty and the Homebrew provider is enabled, `PackageLibrary` starts a live refresh with `brew info --json=v2 --installed`.
+`PackageListView` shows cached packages immediately when SwiftData has a previous refresh available. If the cache is empty and the Homebrew provider is enabled, `PackageLibrary` starts a live refresh with `brew update`, `brew outdated --json=v2`, and `brew info --json=v2 --installed`.
+
+When a refresh or filter change temporarily leaves the sidebar without package rows, the browser shows an animated progress indicator and the current Homebrew operation until the new package snapshot is ready.
 
 The main window opens at a comfortable ideal size, supports a smaller tested minimum size, and remains freely resizable above that minimum. Long command-progress messages truncate in the console dock instead of increasing the window's minimum width.
 
@@ -19,11 +21,12 @@ The browser supports:
 - Search across package names and summaries.
 - A visible Filters menu with an active-filter count and one-click reset.
 - Filtering by formula or cask.
-- An **Outdated Packages** filter based on the latest state reported by Homebrew.
+- An **Outdated Packages** filter that runs `brew update` before `brew outdated --json=v2`, matching the fresh default package set considered by `brew upgrade`.
 - A multiple-versions filter for packages that need cleanup or version review.
 - Latest-upgrade filters for successfully upgraded packages and package errors.
 - A **From Untrusted Taps** filter for packages contributed by taps that have not received whole-tap trust.
 - Selection repair when filters or refreshes change the visible package list.
+- An animated loading state when Homebrew is refreshing an otherwise empty package list.
 - Provider-aware empty states when Homebrew is disabled.
 
 Bulk-upgrade results remain attached to their package rows for the current app session. Successful packages show a green status, while failures show a red status and preserve Homebrew's package-specific message. If stdout and stderr arrive close together, an error that names a package is assigned to that package instead of whichever package most recently reported progress.
@@ -34,7 +37,7 @@ The Tap Trust panel provides the reverse path into this browser. Expand a tap's 
 
 ## Data Flow
 
-`PackageLibrary` owns the observable list state and publishes `filteredPackages` to the view. Live refreshes flow through `HomebrewServicing`, then the resulting `InstalledPackageDTO` snapshots, including Homebrew's outdated state, are persisted as `BrewPackage` and `BrewVersion` records for fast startup on the next launch.
+`PackageLibrary` owns the observable list state and publishes `filteredPackages` to the view. Enabling the outdated-only filter starts a live refresh rather than relying only on cached state. The user-triggered refresh runs `brew update`, then `HomebrewServicing` obtains the default upgrade set from `brew outdated --json=v2` and enriches it with `brew info --json=v2 --installed`. The resulting `InstalledPackageDTO` snapshots are persisted as `BrewPackage` and `BrewVersion` records for fast startup on the next launch.
 
 ## Related Types
 

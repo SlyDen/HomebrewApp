@@ -343,14 +343,26 @@ final class PackageLibrary {
     /// Errors are captured in `errorMessage` so the view can display them without
     /// needing its own command or persistence error handling.
     ///
-    /// - Parameter context: SwiftData model context used to upsert cached records.
-    func refresh(from context: ModelContext) async {
+    /// - Parameters:
+    ///   - context: SwiftData model context used to upsert cached records.
+    ///   - updatesHomebrewMetadata: Whether to run `brew update` before querying
+    ///     installed and outdated package state.
+    func refresh(from context: ModelContext, updatesHomebrewMetadata: Bool = false) async {
         isLoading = true
         errorMessage = nil
-        appendLog(.state, "Refreshing package list", detail: "Fetching installed Homebrew packages.")
-        appendLog(.command, "Executing command", detail: "brew info --json=v2 --installed")
+        appendLog(.state, "Refreshing package list", detail: "Fetching current Homebrew package state.")
 
         do {
+            if updatesHomebrewMetadata {
+                currentCommandProgress = "Updating Homebrew metadata"
+                appendLog(.command, "Executing command", detail: "brew update")
+                try await service.updateHomebrew(disablesTapTrustChecks: disablesTapTrustChecks)
+                appendLog(.success, "Homebrew update completed", detail: "Package metadata is current.")
+            }
+
+            currentCommandProgress = "Refreshing installed packages"
+            appendLog(.command, "Executing command", detail: "brew outdated --json=v2")
+            appendLog(.command, "Executing command", detail: "brew info --json=v2 --installed")
             let livePackages = try await service.installedPackages(
                 disablesTapTrustChecks: disablesTapTrustChecks
             )
@@ -372,6 +384,7 @@ final class PackageLibrary {
             }
         }
 
+        currentCommandProgress = nil
         isLoading = false
         appendLog(.state, "Idle", detail: "No package operation is currently running.")
     }

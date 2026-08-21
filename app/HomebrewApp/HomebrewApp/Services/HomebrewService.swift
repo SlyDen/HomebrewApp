@@ -278,10 +278,12 @@ struct MockHomebrewService: HomebrewServicing {
 }
 
 #if os(macOS)
-/// Output delivery settings kept together across the Homebrew process boundary.
-nonisolated private struct HomebrewServiceOutput: Sendable {
+/// Execution settings kept together across the Homebrew process boundary.
+nonisolated private struct HomebrewServiceCommandOptions: Sendable {
     let handler: HomebrewProgressHandler?
     let mode: HomebrewOutputMode
+    let allowsAdministratorAuthentication: Bool
+    let allowsAutoUpdate: Bool
 }
 
 /// Homebrew CLI-backed package service.
@@ -290,23 +292,39 @@ nonisolated private struct HomebrewServiceOutput: Sendable {
 /// value is evaluated by a shell. The service injects common Homebrew paths and
 /// environment flags to keep reads noninteractive and predictable.
 struct HomebrewCLIService: HomebrewServicing {
-    /// Loads installed formulae and casks from `brew info --json=v2 --installed`.
+    /// Loads installed formulae and casks together with Homebrew's current outdated set.
     ///
-    /// The JSON command is slower than `brew list`, but it provides descriptions,
-    /// homepage URLs, installed timestamps, and version metadata needed by the UI
-    /// and export document.
+    /// `brew outdated --json=v2` is the source of truth used by zero-argument
+    /// `brew upgrade`, and it is allowed to follow Homebrew's normal auto-update
+    /// cadence. The installed-info response supplies the richer package metadata.
     func installedPackages(disablesTapTrustChecks: Bool) async throws -> [InstalledPackageDTO] {
-        let data = try await brewJSON(
+        let outdatedData = try await brewJSON(
+            arguments: ["outdated", "--json=v2"],
+            timeout: 30 * 60,
+            allowsAutoUpdate: true,
+            disablesTapTrustChecks: disablesTapTrustChecks
+        )
+        let infoData = try await brewJSON(
             arguments: ["info", "--json=v2", "--installed"],
             disablesTapTrustChecks: disablesTapTrustChecks
         )
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        let response = try decoder.decode(BrewInfoResponse.self, from: data)
+        let outdatedResponse = try decoder.decode(BrewOutdatedResponse.self, from: outdatedData)
+        let infoResponse = try decoder.decode(BrewInfoResponse.self, from: infoData)
 
-        let packages = response.formulae.map { $0.package(kind: .formula) }
-            + response.casks.map { $0.package(kind: .cask) }
+        let packages = infoResponse.formulae.map { formula in
+            formula.package(
+                kind: .formula,
+                isOutdated: outdatedResponse.contains(name: formula.name, kind: .formula)
+            )
+        } + infoResponse.casks.map { cask in
+            cask.package(
+                kind: .cask,
+                isOutdated: outdatedResponse.contains(name: cask.token, kind: .cask)
+            )
+        }
         let sizes = await installedPackageSizes(for: packages, disablesTapTrustChecks: disablesTapTrustChecks)
         return packages.map { package in
             package.withInstalledSize(sizes[package.id])
@@ -431,13 +449,18 @@ extension HomebrewCLIService {
         progress: HomebrewProgressHandler? = nil,
         outputMode: HomebrewOutputMode = .conciseProgress,
         allowsAdministratorAuthentication: Bool = false,
+        allowsAutoUpdate: Bool = false,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
         try await runBrew(
             arguments: arguments,
             timeout: timeout,
-            output: HomebrewServiceOutput(handler: progress, mode: outputMode),
-            allowsAdministratorAuthentication: allowsAdministratorAuthentication,
+            options: HomebrewServiceCommandOptions(
+                handler: progress,
+                mode: outputMode,
+                allowsAdministratorAuthentication: allowsAdministratorAuthentication,
+                allowsAutoUpdate: allowsAutoUpdate
+            ),
             disablesTapTrustChecks: disablesTapTrustChecks
         )
     }
@@ -446,8 +469,7 @@ extension HomebrewCLIService {
     private func runBrew(
         arguments: [String],
         timeout: TimeInterval,
-        output: HomebrewServiceOutput,
-        allowsAdministratorAuthentication: Bool,
+        options: HomebrewServiceCommandOptions,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
         return try await runExecutable(
@@ -456,9 +478,10 @@ extension HomebrewCLIService {
             reportedExecutablePath: "brew",
             reportedArguments: arguments,
             timeout: timeout,
-            progress: output.handler,
-            outputMode: output.mode,
-            allowsAdministratorAuthentication: allowsAdministratorAuthentication,
+            progress: options.handler,
+            outputMode: options.mode,
+            allowsAdministratorAuthentication: options.allowsAdministratorAuthentication,
+            allowsAutoUpdate: options.allowsAutoUpdate,
             disablesTapTrustChecks: disablesTapTrustChecks
         )
     }
@@ -488,6 +511,7 @@ extension HomebrewCLIService {
         progress: HomebrewProgressHandler? = nil,
         outputMode: HomebrewOutputMode = .conciseProgress,
         allowsAdministratorAuthentication: Bool = false,
+        allowsAutoUpdate: Bool = false,
         disablesTapTrustChecks: Bool
     ) async throws -> Data {
         let authenticationHelper: HomebrewAskpassHelper?
@@ -512,6 +536,7 @@ extension HomebrewCLIService {
                 process.environment = HomebrewCommandEnvironment.make(
                     inheriting: ProcessInfo.processInfo.environment,
                     resolvedPATH: resolvedPATH,
+                    allowsAutoUpdate: allowsAutoUpdate,
                     disablesTapTrustChecks: disablesTapTrustChecks,
                     askpassPath: authenticationHelper?.executableURL.path
                 )
@@ -853,7 +878,7 @@ nonisolated struct BrewFormula: Decodable, Sendable {
     }
 
     /// Converts Homebrew formula metadata into the app's package snapshot format.
-    func package(kind: ManagedPackageKind) -> InstalledPackageDTO {
+    func package(kind: ManagedPackageKind, isOutdated: Bool? = nil) -> InstalledPackageDTO {
         InstalledPackageDTO(
             name: name,
             kind: kind,
@@ -862,7 +887,7 @@ nonisolated struct BrewFormula: Decodable, Sendable {
             dependencies: dependencies ?? [],
             buildDependencies: buildDependencies ?? [],
             installedVersions: installed.map { $0.versionDTO },
-            isOutdated: outdated ?? false,
+            isOutdated: isOutdated ?? outdated ?? false,
             installedOn: installed.compactMap(\.installedOn).min() ?? .now
         )
     }
@@ -887,7 +912,7 @@ nonisolated struct BrewCask: Decodable, Sendable {
     }
 
     /// Converts Homebrew cask metadata into the app's package snapshot format.
-    func package(kind: ManagedPackageKind) -> InstalledPackageDTO {
+    func package(kind: ManagedPackageKind, isOutdated: Bool? = nil) -> InstalledPackageDTO {
         let date = installedTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } ?? .now
         return InstalledPackageDTO(
             name: token,
@@ -901,7 +926,7 @@ nonisolated struct BrewCask: Decodable, Sendable {
                     installedOn: date
                 )
             ],
-            isOutdated: outdated ?? false,
+            isOutdated: isOutdated ?? outdated ?? false,
             installedOn: date
         )
     }

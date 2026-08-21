@@ -83,6 +83,8 @@ struct PackageListView: View {
                         systemImage: "shippingbox.circle",
                         description: Text("Enable Homebrew in Settings to refresh package data.")
                     )
+                } else if displayedPackages.isEmpty && library.isLoading {
+                    PackageListLoadingView(progressText: library.currentCommandProgress)
                 } else if displayedPackages.isEmpty && !library.isLoading {
                     ContentUnavailableView(
                         "No Packages",
@@ -174,7 +176,7 @@ struct PackageListView: View {
             let needsMetadataRefresh = library.packages.isEmpty
                 || library.packages.allSatisfy { $0.installedSize == nil }
             if needsMetadataRefresh && isHomebrewProviderEnabled {
-                await library.refresh(from: modelContext)
+                await library.refresh(from: modelContext, updatesHomebrewMetadata: true)
             }
 
             if isHomebrewProviderEnabled && library.taps.isEmpty {
@@ -190,8 +192,11 @@ struct PackageListView: View {
         .onChange(of: library.showsOnlyMultipleVersions) { _, _ in
             library.repairSelection()
         }
-        .onChange(of: library.showsOnlyOutdatedPackages) { _, _ in
+        .onChange(of: library.showsOnlyOutdatedPackages) { _, showsOnlyOutdatedPackages in
             library.repairSelection()
+            if showsOnlyOutdatedPackages && isHomebrewProviderEnabled && library.isLoading == false {
+                refreshPackages()
+            }
         }
         .onChange(of: library.showsOnlyPackagesFromUntrustedTaps) { _, _ in
             library.repairSelection()
@@ -233,7 +238,7 @@ struct PackageListView: View {
     /// Starts a manual refresh using the active SwiftData context.
     private func refreshPackages() {
         guard isHomebrewProviderEnabled else { return }
-        Task { await library.refresh(from: modelContext) }
+        Task { await library.refresh(from: modelContext, updatesHomebrewMetadata: true) }
     }
 
     /// Starts a bulk upgrade using the active cleanup preference.

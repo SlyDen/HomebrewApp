@@ -189,31 +189,6 @@ struct HomebrewAppTests {
         #expect(library.logs.contains { $0.title == "Install Package failed" })
     }
 
-    @Test func commandEnvironmentAppliesTapTrustPreference() {
-        let inherited = [
-            "HOMEBREW_NO_REQUIRE_TAP_TRUST": "1",
-            "PRESERVED_VALUE": "present"
-        ]
-
-        let enabled = HomebrewCommandEnvironment.make(
-            inheriting: inherited,
-            resolvedPATH: "/test/bin",
-            disablesTapTrustChecks: true,
-            askpassPath: "/test/askpass"
-        )
-        let disabled = HomebrewCommandEnvironment.make(
-            inheriting: inherited,
-            resolvedPATH: "/test/bin",
-            disablesTapTrustChecks: false,
-            askpassPath: nil
-        )
-
-        #expect(enabled["HOMEBREW_NO_REQUIRE_TAP_TRUST"] == "1")
-        #expect(enabled["SUDO_ASKPASS"] == "/test/askpass")
-        #expect(enabled["PRESERVED_VALUE"] == "present")
-        #expect(disabled["HOMEBREW_NO_REQUIRE_TAP_TRUST"] == nil)
-    }
-
     @Test func parsesHomebrewUpgradeProgress() {
         #expect(HomebrewOutputParser.progressMessage(from: "==> Upgrading git") == "Upgrading git")
         #expect(

@@ -73,7 +73,7 @@ struct FormulaRegistryView: View {
             }
 
             if library.packages.isEmpty, isHomebrewProviderEnabled {
-                await library.refresh(from: modelContext)
+                await library.refresh(from: modelContext, updatesHomebrewMetadata: true)
             }
         }
         .onChange(of: disablesTapTrustChecks) { _, isDisabled in

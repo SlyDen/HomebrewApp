@@ -1,8 +1,58 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import HomebrewApp
 
 struct PackageOutdatedFilterTests {
+    @Test func decodesDedicatedHomebrewOutdatedResponse() throws {
+        let data = Data(
+            """
+            {
+              "formulae": [
+                {
+                  "name": "example/tap/custom-tool",
+                  "installed_versions": ["1.0"],
+                  "current_version": "1.1",
+                  "pinned": false,
+                  "pinned_version": null
+                }
+              ],
+              "casks": [
+                {
+                  "name": "visual-studio-code",
+                  "installed_versions": ["1.103.0"],
+                  "current_version": "1.104.0",
+                  "pinned": false,
+                  "pinned_version": null
+                }
+              ]
+            }
+            """.utf8
+        )
+
+        let response = try JSONDecoder().decode(BrewOutdatedResponse.self, from: data)
+
+        #expect(response.contains(name: "custom-tool", kind: .formula))
+        #expect(response.contains(name: "visual-studio-code", kind: .cask))
+        #expect(response.contains(name: "git", kind: .formula) == false)
+    }
+
+    @Test func dedicatedOutdatedResponseOverridesInstalledInfoState() throws {
+        let data = Data(
+            """
+            {
+              "name": "git",
+              "installed": [],
+              "outdated": false
+            }
+            """.utf8
+        )
+
+        let formula = try JSONDecoder().decode(BrewFormula.self, from: data)
+
+        #expect(formula.package(kind: .formula, isOutdated: true).isOutdated)
+    }
+
     @Test func decodesOutdatedFormulaFromHomebrewInfo() throws {
         let data = Data(
             """
@@ -60,6 +110,20 @@ struct PackageOutdatedFilterTests {
         #expect(library.filteredPackages.map(\.name) == ["git", "postgresql@17", "visual-studio-code"])
     }
 
+    @Test @MainActor func refreshesMetadataBeforeLoadingOutdatedPackages() async throws {
+        let outdatedPackage = makePackage(name: "git", kind: .formula, isOutdated: true)
+        let service = RecordingHomebrewService(installedPackagesResult: [outdatedPackage])
+        let library = PackageLibrary(service: service)
+        let context = try makeModelContext()
+        library.showsOnlyOutdatedPackages = true
+
+        await library.refresh(from: context, updatesHomebrewMetadata: true)
+
+        #expect(service.recordedOperations == [.updateHomebrew, .installedPackages])
+        #expect(library.filteredPackages.map(\.name) == ["git"])
+        #expect(library.errorMessage == nil)
+    }
+
     @Test func outdatedStateSurvivesCacheAndDiskUsageEnrichment() {
         let package = makePackage(name: "git", kind: .formula, isOutdated: true)
         let storedPackage = BrewPackage(
@@ -92,5 +156,13 @@ struct PackageOutdatedFilterTests {
             isOutdated: isOutdated,
             installedOn: Date(timeIntervalSince1970: 0)
         )
+    }
+
+    @MainActor
+    private func makeModelContext() throws -> ModelContext {
+        let schema = Schema([BrewPackage.self, BrewVersion.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        return ModelContext(container)
     }
 }

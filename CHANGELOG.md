@@ -2,6 +2,17 @@
 
 Notable HomebrewApp changes are documented here. Release tags use the calendar-based app version.
 
+## Unreleased
+
+### Added
+
+- Show an animated package-list loading state with the current Homebrew operation instead of an empty sidebar while refresh results are pending.
+
+### Fixed
+
+- Run `brew update` before refreshing outdated-package state with `brew outdated --json=v2` when the filter is enabled or the user requests a package refresh.
+- Match the same default formula and cask set considered by zero-argument `brew upgrade`, including tap-qualified formula names.
+
 ## 2026.8.2 - 2026-08-20
 
 ### Added
