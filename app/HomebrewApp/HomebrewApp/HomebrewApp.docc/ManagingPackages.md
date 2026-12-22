@@ -40,7 +40,7 @@ The Packages menu and package-list toolbar also provide **Upgrade All Packages**
 
 The package filter menu can narrow the installed list to packages Homebrew currently reports as outdated. Enabling the filter runs `brew update` before refreshing the status with `brew outdated --json=v2`, matching the fresh default package set considered by `brew upgrade`; the app no longer treats a previous SwiftData snapshot or formula metadata as current. The outdated filter composes with package type, multiple-version, tap-trust, latest-upgrade-result, and search filters, appears in the active filter count, and is reset by **Clear Filters**. The refreshed state is retained in the local package cache for fast subsequent display.
 
-As Homebrew moves between packages, the list records a green check for completed upgrades. If the command reports a package-specific failure, that named package receives a red error icon and tint with the Homebrew message available as a tooltip, even when stdout and stderr arrive close together. These results describe the latest upgrade operation in the current app session and remain visible after the package refresh.
+After an individual or bulk upgrade, the package list automatically shows all results from that run. A green check marks success, an orange triangle marks a warning, and a red icon marks a failure. Hover over a warning or error to read Homebrew’s message. If a package has both a warning and an error, the error takes precedence.
 
 Version-level actions include:
 

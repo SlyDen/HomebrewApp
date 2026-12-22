@@ -15,7 +15,7 @@ struct PackageFilterMenu: View {
     @Binding var showsOnlyPackagesFromUntrustedTaps: Bool
 
     /// Result from the latest upgrade operation used to narrow the list.
-    @Binding var selectedUpgradeStatus: PackageUpgradeStatus?
+    @Binding var selectedUpgradeFilter: PackageUpgradeFilter
 
     /// Number of filters currently applied to the package list.
     let activeFilterCount: Int
@@ -50,13 +50,15 @@ struct PackageFilterMenu: View {
 
             Divider()
 
-            Picker("Latest Upgrade", selection: $selectedUpgradeStatus) {
+            Picker("Latest Upgrade", selection: $selectedUpgradeFilter) {
+                Text("All Packages")
+                    .tag(PackageUpgradeFilter.allPackages)
                 Text("All Upgrade Results")
-                    .tag(nil as PackageUpgradeStatus?)
+                    .tag(PackageUpgradeFilter.allResults)
 
                 ForEach(PackageUpgradeStatus.allCases) { status in
                     Label(status.title, systemImage: status.systemImage)
-                        .tag(status as PackageUpgradeStatus?)
+                        .tag(PackageUpgradeFilter.status(status))
                 }
             }
 

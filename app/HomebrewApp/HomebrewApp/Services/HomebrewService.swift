@@ -100,7 +100,13 @@ protocol HomebrewServicing: Sendable {
     ///   - packageName: Package name or token.
     ///   - version: Optional selected version context.
     ///   - disablesTapTrustChecks: Whether to bypass non-official tap trust checks.
-    func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws
+    ///   - progress: Optional handler for upgrade progress and diagnostics.
+    func update(
+        packageName: String,
+        version: String?,
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
+    ) async throws
 
     /// Reinstalls a package.
     ///
@@ -268,7 +274,12 @@ struct MockHomebrewService: HomebrewServicing {
     func makeVersionActive(packageName: String, version: String, disablesTapTrustChecks: Bool) async throws {}
 
     /// No-op sample update action.
-    func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws {}
+    func update(
+        packageName: String,
+        version: String?,
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
+    ) async throws {}
 
     /// No-op sample reinstall action.
     func reinstall(packageName: String, force: Bool, disablesTapTrustChecks: Bool) async throws {}
@@ -393,9 +404,15 @@ struct HomebrewCLIService: HomebrewServicing {
     }
 
     /// Runs `brew upgrade` for the selected package.
-    func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws {
+    func update(
+        packageName: String,
+        version: String?,
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
+    ) async throws {
         _ = try await brewJSON(
             arguments: ["upgrade", packageName],
+            progress: progress,
             allowsAdministratorAuthentication: true,
             disablesTapTrustChecks: disablesTapTrustChecks
         )

@@ -42,7 +42,7 @@ struct PackageListView: View {
                         showsOnlyMultipleVersions: $library.showsOnlyMultipleVersions,
                         showsOnlyOutdatedPackages: $library.showsOnlyOutdatedPackages,
                         showsOnlyPackagesFromUntrustedTaps: $library.showsOnlyPackagesFromUntrustedTaps,
-                        selectedUpgradeStatus: $library.selectedUpgradeStatus,
+                        selectedUpgradeFilter: $library.selectedUpgradeFilter,
                         activeFilterCount: library.activeFilterCount,
                         clearFilters: library.clearPackageFilters
                     )
@@ -201,7 +201,7 @@ struct PackageListView: View {
         .onChange(of: library.showsOnlyPackagesFromUntrustedTaps) { _, _ in
             library.repairSelection()
         }
-        .onChange(of: library.selectedUpgradeStatus) { _, _ in
+        .onChange(of: library.selectedUpgradeFilter) { _, _ in
             library.repairSelection()
         }
         .onChange(of: isHomebrewProviderEnabled) { _, isEnabled in

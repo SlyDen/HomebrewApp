@@ -80,7 +80,8 @@ private struct BridgedCancellationHomebrewService: HomebrewServicing {
     func update(
         packageName: String,
         version: String?,
-        disablesTapTrustChecks: Bool
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
     ) async throws {}
 
     func reinstall(

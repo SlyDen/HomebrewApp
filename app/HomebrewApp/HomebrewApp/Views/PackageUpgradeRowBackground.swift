@@ -16,6 +16,8 @@ struct PackageUpgradeRowBackground: View {
             switch status {
             case .succeeded?:
                 Color.green.opacity(0.12)
+            case .warning?:
+                Color.orange.opacity(0.14)
             case .failed?:
                 Color.red.opacity(0.14)
             case nil:

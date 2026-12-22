@@ -23,13 +23,13 @@ The browser supports:
 - Filtering by formula or cask.
 - An **Outdated Packages** filter that runs `brew update` before `brew outdated --json=v2`, matching the fresh default package set considered by `brew upgrade`.
 - A multiple-versions filter for packages that need cleanup or version review.
-- Latest-upgrade filters for successfully upgraded packages and package errors.
+- Filters for all results of the latest upgrade, successful upgrades, warnings, or errors.
 - A **From Untrusted Taps** filter for packages contributed by taps that have not received whole-tap trust.
 - Selection repair when filters or refreshes change the visible package list.
 - An animated loading state when Homebrew is refreshing an otherwise empty package list.
 - Provider-aware empty states when Homebrew is disabled.
 
-Bulk-upgrade results remain attached to their package rows for the current app session. Successful packages show a green status, while failures show a red status and preserve Homebrew's package-specific message. If stdout and stderr arrive close together, an error that names a package is assigned to that package instead of whichever package most recently reported progress.
+When an upgrade produces package results, the browser clears the search and selects **All Upgrade Results** in the Filters menu. This replaces other filters so you can see every package from the latest run, including packages that are now up to date. Choose **Clear Filters** to return to the full list. The result badges stay on their rows until the next upgrade or the end of the app session.
 
 Packages contributed by an untrusted tap show an orange warning badge with the tap name in its help text. Select one to review its normal package details and choose **Trust Tap…** in Actions when you intend to trust the entire source. The confirmation explains that whole-tap trust applies to every current and future formula, cask, and external command in that tap.
 

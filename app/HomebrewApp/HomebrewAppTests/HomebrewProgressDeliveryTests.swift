@@ -13,6 +13,7 @@ struct HomebrewProgressDeliveryTests {
         let errorObserver = HomebrewProcessOutputObserver(delivery: delivery)
 
         outputObserver.consume(Data("==> Upgrading alpha\n".utf8))
+        errorObserver.consume(Data("Warning: alpha: link skipped\n".utf8))
         errorObserver.consume(Data("Error: alpha: upgrade failed\n".utf8))
         outputObserver.consume(Data("==> Upgrading beta".utf8))
         outputObserver.finish()
@@ -23,6 +24,7 @@ struct HomebrewProgressDeliveryTests {
         #expect(
             receivedMessages == [
                 "Upgrading alpha",
+                "Warning: alpha: link skipped",
                 "Error: alpha: upgrade failed",
                 "Upgrading beta"
             ]

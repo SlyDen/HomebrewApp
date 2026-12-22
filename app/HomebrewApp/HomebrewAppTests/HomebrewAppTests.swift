@@ -366,7 +366,12 @@ final class RecordingHomebrewService: HomebrewServicing {
 
     func makeVersionActive(packageName: String, version: String, disablesTapTrustChecks: Bool) async throws {}
 
-    func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws {}
+    func update(
+        packageName: String,
+        version: String?,
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
+    ) async throws {}
 
     func reinstall(packageName: String, force: Bool, disablesTapTrustChecks: Bool) async throws {}
 

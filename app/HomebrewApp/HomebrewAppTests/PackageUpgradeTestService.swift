@@ -3,18 +3,21 @@ import Foundation
 
 @MainActor
 final class PackageUpgradeTestService: HomebrewServicing {
+    private let packages: [InstalledPackageDTO]
     private let progressMessages: [String]
     private let upgradeError: (any Error)?
 
     init(
+        packages: [InstalledPackageDTO] = [],
         progressMessages: [String] = ["Upgrading alpha", "Upgrading beta 1.0 -> 2.0"],
         upgradeError: (any Error)? = PackageUpgradeTestError.upgradeFailed
     ) {
+        self.packages = packages
         self.progressMessages = progressMessages
         self.upgradeError = upgradeError
     }
 
-    func installedPackages(disablesTapTrustChecks: Bool) async throws -> [InstalledPackageDTO] { [] }
+    func installedPackages(disablesTapTrustChecks: Bool) async throws -> [InstalledPackageDTO] { packages }
 
     func installedTaps(disablesTapTrustChecks: Bool) async throws -> [HomebrewTap] { [] }
 
@@ -49,7 +52,14 @@ final class PackageUpgradeTestService: HomebrewServicing {
 
     func makeVersionActive(packageName: String, version: String, disablesTapTrustChecks: Bool) async throws {}
 
-    func update(packageName: String, version: String?, disablesTapTrustChecks: Bool) async throws {}
+    func update(
+        packageName: String,
+        version: String?,
+        disablesTapTrustChecks: Bool,
+        progress: HomebrewProgressHandler?
+    ) async throws {
+        try await upgradeAll(disablesTapTrustChecks: disablesTapTrustChecks, progress: progress)
+    }
 
     func reinstall(packageName: String, force: Bool, disablesTapTrustChecks: Bool) async throws {}
 

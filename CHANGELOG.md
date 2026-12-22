@@ -2,6 +2,14 @@
 
 Notable HomebrewApp changes are documented here. Release tags use the calendar-based app version.
 
+## 2026.12 - 2026-12-22
+
+### Added
+
+- After an individual or bulk upgrade, the package list automatically shows all results from that run. The app clears the search and other filters so newly updated packages stay visible.
+- Use **Filters** to review successful upgrades, warnings, or errors separately. Choose **Clear Filters** to return to the full package list.
+- Hover over an orange warning or red error badge to read Homebrew’s message. Errors take precedence when a package has both.
+
 ## 2026.8.3 - 2026-08-21
 
 ### Added

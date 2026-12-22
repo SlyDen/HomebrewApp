@@ -146,7 +146,7 @@ struct HomebrewOutputParser {
             return "Waiting for administrator password"
         }
 
-        if line.hasPrefix("Error:") {
+        if line.hasPrefix("Error:") || line.hasPrefix("Warning:") {
             return line
         }
 

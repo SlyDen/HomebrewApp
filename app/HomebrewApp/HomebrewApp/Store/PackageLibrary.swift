@@ -63,8 +63,8 @@ final class PackageLibrary {
         didSet { recomputeFilteredPackages() }
     }
 
-    /// Optional result filter for the latest package upgrade operation.
-    var selectedUpgradeStatus: PackageUpgradeStatus? {
+    /// Result filter for the latest package upgrade operation.
+    var selectedUpgradeFilter: PackageUpgradeFilter = .allPackages {
         didSet { recomputeFilteredPackages() }
     }
 
@@ -132,15 +132,6 @@ final class PackageLibrary {
     /// Identifies the command whose streamed callbacks may update live progress.
     @ObservationIgnored private var activeProgressSessionID: UUID?
 
-    /// Package currently being handled by the active bulk upgrade command.
-    @ObservationIgnored private var activeBulkUpgradePackageID: InstalledPackageDTO.ID?
-
-    /// Packages mentioned in the active bulk-upgrade output.
-    @ObservationIgnored private var bulkUpgradePackageIDs: Set<InstalledPackageDTO.ID> = []
-
-    /// Package-specific errors detected while the bulk command continues running.
-    @ObservationIgnored private var bulkUpgradeFailureMessages: [InstalledPackageDTO.ID: String] = [:]
-
     /// Creates a package library backed by the supplied service.
     ///
     /// - Parameter service: Optional service override for previews and tests. When
@@ -162,16 +153,20 @@ final class PackageLibrary {
             + (showsOnlyMultipleVersions ? 1 : 0)
             + (showsOnlyOutdatedPackages ? 1 : 0)
             + (showsOnlyPackagesFromUntrustedTaps ? 1 : 0)
-            + (selectedUpgradeStatus == nil ? 0 : 1)
+            + (selectedUpgradeFilter == .allPackages ? 0 : 1)
     }
 
     /// Clears every package-list filter.
     func clearPackageFilters() {
+        resetPackageFilters(upgradeFilter: .allPackages)
+    }
+
+    private func resetPackageFilters(upgradeFilter: PackageUpgradeFilter) {
         selectedKind = nil
         showsOnlyMultipleVersions = false
         showsOnlyOutdatedPackages = false
         showsOnlyPackagesFromUntrustedTaps = false
-        selectedUpgradeStatus = nil
+        selectedUpgradeFilter = upgradeFilter
         repairSelection()
     }
 
@@ -287,6 +282,7 @@ final class PackageLibrary {
         guard canRun(command) else { return false }
 
         let progressSessionID = prepareCommand(command)
+        let tracker = upgradeTracker(for: command)
 
         do {
             try await service.runCommand(
@@ -296,6 +292,7 @@ final class PackageLibrary {
                 guard let self, activeProgressSessionID == progressSessionID else { return }
                 currentCommandProgress = line
                 appendCommandOutput(line)
+                tracker?.record(line)
             }
             activeProgressSessionID = nil
             homebrewCommandStatus = .succeeded
@@ -313,11 +310,13 @@ final class PackageLibrary {
             } else {
                 finishCommand()
             }
+            if let tracker { showUpgradeResults(tracker.results()) }
             return true
         } catch is CancellationError {
             recordCancelledCommand(command)
         } catch {
             recordFailedCommand(command, error: error)
+            if let tracker { showUpgradeResults(tracker.results(error: error)) }
         }
 
         finishCommand()
@@ -423,11 +422,6 @@ extension PackageLibrary {
     ///   - cleanupAfterUpgrade: Whether to run `brew cleanup` after upgrading.
     ///   - context: SwiftData model context used by the follow-up refresh.
     func upgradeAll(cleanupAfterUpgrade: Bool, from context: ModelContext) async {
-        upgradeResults = [:]
-        repairSelectionIfUpgradeFilterIsActive()
-        activeBulkUpgradePackageID = nil
-        bulkUpgradePackageIDs = []
-        bulkUpgradeFailureMessages = [:]
         isLoading = true
         errorMessage = nil
         currentCommandProgress = "Updating Homebrew metadata"
@@ -454,6 +448,7 @@ extension PackageLibrary {
         appendLog(.state, "Starting upgrade all", detail: "Upgrading all outdated, unpinned Homebrew packages.")
         appendLog(.command, "Executing command", detail: "brew upgrade --no-ask")
 
+        let tracker = PackageUpgradeTracker(packages: packages)
         let progressSessionID = UUID()
         activeProgressSessionID = progressSessionID
 
@@ -461,14 +456,13 @@ extension PackageLibrary {
             try await service.upgradeAll(disablesTapTrustChecks: disablesTapTrustChecks) { [weak self] message in
                 guard let self, activeProgressSessionID == progressSessionID else { return }
                 currentCommandProgress = message
-                recordBulkUpgradeProgress(message)
+                tracker.record(message)
             }
             activeProgressSessionID = nil
-            finalizeBulkUpgradeResults()
             appendLog(.success, "Upgrade all completed", detail: "All available package upgrades finished.")
         } catch {
             activeProgressSessionID = nil
-            finalizeBulkUpgradeResults(overallErrorMessage: error.localizedDescription)
+            showUpgradeResults(tracker.results(error: error))
             currentCommandProgress = nil
             errorMessage = error.localizedDescription
             appendLog(.error, "Upgrade all failed", detail: error.localizedDescription)
@@ -496,6 +490,7 @@ extension PackageLibrary {
 
         currentCommandProgress = "Refreshing installed packages"
         await refresh(from: context)
+        showUpgradeResults(tracker.results())
         currentCommandProgress = nil
         if errorMessage == nil, let cleanupErrorMessage {
             errorMessage = cleanupErrorMessage
@@ -510,31 +505,19 @@ extension PackageLibrary {
     ///   - package: Package that should receive the action.
     ///   - context: SwiftData model context used by the follow-up refresh.
     func perform(_ action: PackageAction, package: InstalledPackageDTO, context: ModelContext) async {
-        if action == .upgrade {
-            upgradeResults = [:]
-            repairSelectionIfUpgradeFilterIsActive()
-        }
+        let tracker = action == .upgrade ? PackageUpgradeTracker(target: package) : nil
         isLoading = true
         errorMessage = nil
         appendLog(.state, "Starting \(action.title.lowercased())", detail: "Package: \(package.name)")
         appendLog(.command, "Executing command", detail: command(for: action, package: package))
 
         do {
-            try await execute(action, package: package)
-            if action == .upgrade {
-                upgradeResults[package.id] = PackageUpgradeResult(status: .succeeded)
-                repairSelectionIfUpgradeFilterIsActive()
-            }
+            try await execute(action, package: package) { tracker?.record($0) }
             appendLog(.success, "\(action.title) completed", detail: "Refreshing package list after \(package.name).")
             await refresh(from: context)
+            if let tracker { showUpgradeResults(tracker.results()) }
         } catch {
-            if action == .upgrade {
-                upgradeResults[package.id] = PackageUpgradeResult(
-                    status: .failed,
-                    message: error.localizedDescription
-                )
-                repairSelectionIfUpgradeFilterIsActive()
-            }
+            if let tracker { showUpgradeResults(tracker.results(error: error)) }
             errorMessage = error.localizedDescription
             appendLog(.error, "\(action.title) failed", detail: error.localizedDescription)
         }
@@ -555,10 +538,7 @@ extension PackageLibrary {
         version: InstalledVersionDTO,
         context: ModelContext
     ) async {
-        if action == .update {
-            upgradeResults = [:]
-            repairSelectionIfUpgradeFilterIsActive()
-        }
+        let tracker = action == .update ? PackageUpgradeTracker(target: package) : nil
         isLoading = true
         errorMessage = nil
         appendLog(
@@ -573,25 +553,16 @@ extension PackageLibrary {
         )
 
         do {
-            try await execute(action, package: package, version: version)
-            if action == .update {
-                upgradeResults[package.id] = PackageUpgradeResult(status: .succeeded)
-                repairSelectionIfUpgradeFilterIsActive()
-            }
+            try await execute(action, package: package, version: version) { tracker?.record($0) }
             appendLog(
                 .success,
                 "\(action.title) completed",
                 detail: "Refreshing package list after \(package.name) \(version.version)."
             )
             await refresh(from: context)
+            if let tracker { showUpgradeResults(tracker.results()) }
         } catch {
-            if action == .update {
-                upgradeResults[package.id] = PackageUpgradeResult(
-                    status: .failed,
-                    message: error.localizedDescription
-                )
-                repairSelectionIfUpgradeFilterIsActive()
-            }
+            if let tracker { showUpgradeResults(tracker.results(error: error)) }
             errorMessage = error.localizedDescription
             appendLog(.error, "\(action.title) failed", detail: error.localizedDescription)
         }
@@ -729,8 +700,7 @@ extension PackageLibrary {
             let matchesOutdated = showsOnlyOutdatedPackages == false || package.isOutdated
             let matchesTapTrust = showsOnlyPackagesFromUntrustedTaps == false
                 || untrustedTapNamesByPackageID[package.id]?.isEmpty == false
-            let matchesUpgradeStatus = selectedUpgradeStatus == nil
-                || upgradeResults[package.id]?.status == selectedUpgradeStatus
+            let matchesUpgradeStatus = selectedUpgradeFilter.includes(upgradeResults[package.id])
             let matchesSearch = searchText.isEmpty
                 || package.name.localizedStandardContains(searchText)
                 || package.summary.localizedStandardContains(searchText)
@@ -800,72 +770,28 @@ extension PackageLibrary {
         recomputeFilteredPackages()
     }
 
-    /// Maps streamed Homebrew progress back to installed package identities.
-    private func recordBulkUpgradeProgress(_ message: String) {
-        if let packageID = packageID(fromUpgradeProgress: message) {
-            activeBulkUpgradePackageID = packageID
-            bulkUpgradePackageIDs.insert(packageID)
+    /// Command previews and metadata updates do not change installed packages.
+    private func upgradeTracker(for command: HomebrewCommand) -> PackageUpgradeTracker? {
+        guard command.operation == .upgrade,
+              !command.extraArguments.contains("--dry-run"),
+              !command.extraArguments.contains("-n"),
+              let target = packages.first(where: {
+                  $0.name == command.installedPackageName && $0.kind == command.packageKind
+              }) else { return nil }
+        return PackageUpgradeTracker(target: target)
+    }
+
+    /// Reveal every outcome, even if a prior search or the outdated filter would hide it.
+    private func showUpgradeResults(_ results: [InstalledPackageDTO.ID: PackageUpgradeResult]) {
+        upgradeResults = results
+        guard packages.contains(where: { results[$0.id] != nil }) else {
+            selectedUpgradeFilter = .allPackages
+            repairSelection()
             return
         }
 
-        guard message.hasPrefix("Error:") else { return }
-        let failedPackageID = packageID(mentionedIn: message) ?? activeBulkUpgradePackageID
-        if let failedPackageID {
-            bulkUpgradePackageIDs.insert(failedPackageID)
-            bulkUpgradeFailureMessages[failedPackageID] = message
-        }
-    }
-
-    /// Publishes package outcomes once the bulk Homebrew command exits.
-    private func finalizeBulkUpgradeResults(overallErrorMessage: String? = nil) {
-        if let overallErrorMessage,
-           bulkUpgradeFailureMessages.isEmpty,
-           let activeBulkUpgradePackageID {
-            bulkUpgradeFailureMessages[activeBulkUpgradePackageID] = overallErrorMessage
-        }
-
-        for packageID in bulkUpgradePackageIDs {
-            if let message = bulkUpgradeFailureMessages[packageID] {
-                upgradeResults[packageID] = PackageUpgradeResult(status: .failed, message: message)
-            } else {
-                upgradeResults[packageID] = PackageUpgradeResult(status: .succeeded)
-            }
-        }
-
-        activeBulkUpgradePackageID = nil
-        bulkUpgradePackageIDs = []
-        bulkUpgradeFailureMessages = [:]
-        repairSelectionIfUpgradeFilterIsActive()
-    }
-
-    /// Finds an installed package at the start of an `Upgrading …` progress message.
-    private func packageID(fromUpgradeProgress message: String) -> InstalledPackageDTO.ID? {
-        let prefix = "Upgrading "
-        guard message.hasPrefix(prefix) else { return nil }
-        let packageDescription = message.dropFirst(prefix.count)
-
-        return packages
-            .sorted { $0.name.count > $1.name.count }
-            .first { package in
-                packageDescription == package.name
-                    || packageDescription.hasPrefix("\(package.name) ")
-                    || packageDescription.hasPrefix("\(package.name):")
-            }?
-            .id
-    }
-
-    /// Finds the longest installed package name mentioned in a Homebrew error.
-    private func packageID(mentionedIn message: String) -> InstalledPackageDTO.ID? {
-        packages
-            .sorted { $0.name.count > $1.name.count }
-            .first { message.localizedStandardContains($0.name) }?
-            .id
-    }
-
-    /// Keeps selection aligned when operation results change an active result filter.
-    private func repairSelectionIfUpgradeFilterIsActive() {
-        guard selectedUpgradeStatus != nil else { return }
-        repairSelection()
+        searchText = ""
+        resetPackageFilters(upgradeFilter: .allResults)
     }
 
     /// Reconciles live package snapshots with the SwiftData cache.
@@ -953,13 +879,18 @@ extension PackageLibrary {
     }
 
     /// Executes a package-level action using the shared Homebrew service.
-    private func execute(_ action: PackageAction, package: InstalledPackageDTO) async throws {
+    private func execute(
+        _ action: PackageAction,
+        package: InstalledPackageDTO,
+        progress: @escaping HomebrewProgressHandler
+    ) async throws {
         switch action {
         case .upgrade:
             try await service.update(
                 packageName: package.name,
                 version: nil,
-                disablesTapTrustChecks: disablesTapTrustChecks
+                disablesTapTrustChecks: disablesTapTrustChecks,
+                progress: progress
             )
         case .reinstall:
             try await service.reinstall(
@@ -985,7 +916,8 @@ extension PackageLibrary {
     private func execute(
         _ action: PackageVersionAction,
         package: InstalledPackageDTO,
-        version: InstalledVersionDTO
+        version: InstalledVersionDTO,
+        progress: @escaping HomebrewProgressHandler
     ) async throws {
         switch action {
         case .delete:
@@ -1004,7 +936,8 @@ extension PackageLibrary {
             try await service.update(
                 packageName: package.name,
                 version: version.version,
-                disablesTapTrustChecks: disablesTapTrustChecks
+                disablesTapTrustChecks: disablesTapTrustChecks,
+                progress: progress
             )
         }
     }

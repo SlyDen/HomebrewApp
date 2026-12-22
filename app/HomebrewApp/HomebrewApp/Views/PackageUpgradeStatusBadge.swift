@@ -9,6 +9,7 @@ struct PackageUpgradeStatusBadge: View {
     private var color: Color {
         switch result.status {
         case .succeeded: .green
+        case .warning: .orange
         case .failed: .red
         }
     }
@@ -22,14 +23,9 @@ struct PackageUpgradeStatusBadge: View {
             .help(helpText)
     }
 
-    /// Tooltip text with failure details when Homebrew supplied them.
+    /// Tooltip text with warning or error details when Homebrew supplied them.
     private var helpText: String {
-        if let message = result.message {
-            return String(
-                localized: "Upgrade failed: \(message)",
-                comment: "Package row tooltip followed by Homebrew's failure description."
-            )
-        }
-        return String(localized: result.status.title)
+        guard let message = result.message else { return String(localized: result.status.title) }
+        return String(localized: "\(result.status.title) — \(message)")
     }
 }

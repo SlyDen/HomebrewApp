@@ -2,10 +2,10 @@ import Foundation
 
 /// Per-package result retained for the latest upgrade operation.
 struct PackageUpgradeResult: Equatable, Sendable {
-    /// Whether the package upgrade succeeded or failed.
+    /// Outcome of the package upgrade.
     let status: PackageUpgradeStatus
 
-    /// Homebrew's error description when the package upgrade failed.
+    /// Homebrew's warning or error message, if available.
     let message: String?
 
     /// Time at which the result became known.
